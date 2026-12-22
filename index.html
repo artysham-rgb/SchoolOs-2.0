@@ -7,302 +7,614 @@
   <meta name="theme-color" content="#090a0f">
   <meta name="description" content="School OS — персональная система управления учёбой">
   <title>School OS 2.0</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+
+  <script src="app.js" defer></script>
 </head>
+
 <body>
 
-<div id="loader" class="loader">
-  <div class="loader-logo">S<span>OS</span></div>
-  <div class="loader-line"><span></span></div>
-  <p>Подготавливаем School OS</p>
-</div>
+  <!-- ЗАГРУЗКА -->
+  <div id="loader" class="loader">
+    <div class="loader-logo">S<span>OS</span></div>
+    <div class="loader-line"><span></span></div>
+    <p>Подготавливаем School OS</p>
+  </div>
 
-<div id="registration-screen" class="registration-screen hidden">
-  <div class="registration-container">
-    <div class="brand-logo">S<span>OS</span></div>
-    <div class="registration-header">
-      <span class="eyebrow">SCHOOL OS 2.0</span>
-      <h1>Создадим твоё<br><span>пространство учёбы.</span></h1>
-      <p>Настрой систему под себя. Все данные будут храниться на твоём устройстве.</p>
-    </div>
+  <!-- РЕГИСТРАЦИЯ -->
+  <div id="registration-screen" class="registration-screen hidden" hidden>
+    <div class="registration-container">
+      <div class="brand-logo">S<span>OS</span></div>
 
-    <form id="registration-form">
-      <div class="field">
-        <label for="first-name">Имя *</label>
-        <input id="first-name" name="firstName" type="text" placeholder="Например, Артём" required maxlength="40">
+      <div class="registration-header">
+        <span class="eyebrow">SCHOOL OS 2.0</span>
+        <h1>Создадим твоё<br><span>пространство учёбы.</span></h1>
+        <p>Настрой систему под себя. Все данные будут храниться на твоём устройстве.</p>
       </div>
-      <div class="field">
-        <label for="last-name">Фамилия</label>
-        <input id="last-name" name="lastName" type="text" placeholder="Необязательно" maxlength="50">
-      </div>
-      <div class="field-row">
+
+      <form id="registration-form">
         <div class="field">
-          <label for="class-name">Класс *</label>
-          <input id="class-name" name="className" type="text" placeholder="8А" required maxlength="12">
+          <label for="first-name">Имя *</label>
+          <input id="first-name" name="firstName" type="text" placeholder="Например, Артём" required maxlength="40">
         </div>
+
         <div class="field">
-          <label for="academic-year">Учебный год</label>
-          <select id="academic-year" name="academicYear">
-            <option value="2026/2027">2026/2027</option>
-            <option value="2027/2028">2027/2028</option>
-            <option value="2025/2026">2025/2026</option>
+          <label for="last-name">Фамилия</label>
+          <input id="last-name" name="lastName" type="text" placeholder="Необязательно" maxlength="50">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="class-name">Класс *</label>
+            <input id="class-name" name="className" type="text" placeholder="8А" required maxlength="12">
+          </div>
+
+          <div class="field">
+            <label for="academic-year">Учебный год</label>
+            <select id="academic-year" name="academicYear">
+              <option value="2026/2027">2026/2027</option>
+              <option value="2027/2028">2027/2028</option>
+              <option value="2025/2026">2025/2026</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="school-name">Школа</label>
+          <input id="school-name" name="schoolName" type="text" placeholder="Название школы (необязательно)" maxlength="80">
+        </div>
+
+        <div class="field">
+          <label for="profile-type">Образовательный профиль</label>
+          <select id="profile-type" name="profileType">
+            <option value="universal">Универсальный</option>
+            <option value="physics">Физико-математический</option>
+            <option value="humanities">Гуманитарный</option>
+            <option value="science">Естественно-научный</option>
+            <option value="it">ИТ и технический</option>
+            <option value="economics">Социально-экономический</option>
           </select>
         </div>
-      </div>
-      <div class="field">
-        <label for="school-name">Школа</label>
-        <input id="school-name" name="schoolName" type="text" placeholder="Название школы (необязательно)" maxlength="80">
-      </div>
-      <div class="field">
-        <label for="profile-type">Образовательный профиль</label>
-        <select id="profile-type" name="profileType">
-          <option value="universal">Универсальный</option>
-          <option value="physics">Физико-математический</option>
-          <option value="humanities">Гуманитарный</option>
-          <option value="science">Естественно-научный</option>
-          <option value="it">ИТ и технический</option>
-          <option value="economics">Социально-экономический</option>
-        </select>
-      </div>
-      <button class="primary-button" type="submit">Создать мой School OS <span>→</span></button>
-    </form>
-    <p class="privacy-note">Твои данные остаются на этом устройстве.</p>
+
+        <button class="primary-button" type="submit">
+          Создать мой School OS <span>→</span>
+        </button>
+      </form>
+
+      <p class="privacy-note">Твои данные остаются на этом устройстве.</p>
+    </div>
   </div>
-</div>
 
-<div id="app" class="app hidden">
-  <header class="top-header">
-    <button id="menu-button" class="icon-button" aria-label="Открыть меню">☰</button>
-    <div class="header-brand"><span class="brand-mark">S</span><span>School<span class="accent-text">OS</span></span></div>
-    <button id="avatar-button" class="avatar-button" aria-label="Мой профиль">
-      <span id="profile-avatar">У</span>
-    </button>
-  </header>
+  <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+  <div id="app" class="app hidden" hidden>
 
-  <div id="drawer-overlay" class="drawer-overlay"></div>
-  <aside id="drawer" class="side-drawer">
-    <div class="drawer-header">
-      <div class="brand-logo small">S<span>OS</span></div>
-      <button id="drawer-close" class="icon-button" aria-label="Закрыть меню">✕</button>
-    </div>
-    <div class="drawer-profile">
-      <div class="profile-avatar" id="drawer-avatar">У</div>
-      <div><strong id="drawer-name">Ученик</strong><small id="drawer-class">Класс</small></div>
-    </div>
-    <nav class="drawer-navigation">
-      <button class="drawer-link active" data-page="home"><span>⌂</span> Главная</button>
-      <button class="drawer-link" data-page="grades"><span>▤</span> Оценки</button>
-      <button class="drawer-link" data-page="statistics"><span>▥</span> Статистика</button>
-      <button class="drawer-link" data-page="calendar"><span>▦</span> Календарь</button>
-      <button class="drawer-link" data-page="homework"><span>✓</span> Домашние задания</button>
-      <div class="drawer-divider"></div>
-      <button class="drawer-link" data-page="schedule-settings"><span>◷</span> Расписание</button>
-      <button class="drawer-link" data-page="profile"><span>◎</span> Мой профиль</button>
-      <button class="drawer-link" data-page="backup"><span>⇧</span> Резервная копия</button>
-      <button class="drawer-link" data-page="settings"><span>⚙</span> Настройки</button>
-      <button class="drawer-link" data-page="about"><span>ⓘ</span> О приложении</button>
+    <header class="top-header">
+      <button id="menu-button" class="icon-button" aria-label="Открыть меню">☰</button>
+
+      <div class="header-brand">
+        <span class="brand-mark">S</span>
+        <span>School<span class="accent-text">OS</span></span>
+      </div>
+
+      <button id="avatar-button" class="avatar-button" aria-label="Мой профиль">
+        <span id="profile-avatar">У</span>
+      </button>
+    </header>
+
+    <!-- БОКОВОЕ МЕНЮ -->
+    <div id="drawer-overlay" class="drawer-overlay"></div>
+
+    <aside id="drawer" class="side-drawer">
+      <div class="drawer-header">
+        <div class="brand-logo small">S<span>OS</span></div>
+        <button id="drawer-close" class="icon-button" aria-label="Закрыть меню">✕</button>
+      </div>
+
+      <div class="drawer-profile">
+        <div class="profile-avatar" id="drawer-avatar">У</div>
+        <div>
+          <strong id="drawer-name">Ученик</strong>
+          <small id="drawer-class">Класс</small>
+        </div>
+      </div>
+
+      <nav class="drawer-navigation">
+        <button class="drawer-link active" data-page="home"><span>⌂</span> Главная</button>
+        <button class="drawer-link" data-page="grades"><span>▤</span> Оценки</button>
+        <button class="drawer-link" data-page="statistics"><span>▥</span> Статистика</button>
+        <button class="drawer-link" data-page="calendar"><span>▦</span> Календарь</button>
+        <button class="drawer-link" data-page="homework"><span>✓</span> Домашние задания</button>
+
+        <div class="drawer-divider"></div>
+
+        <button class="drawer-link" data-page="schedule-settings"><span>◷</span> Расписание</button>
+        <button class="drawer-link" data-page="profile"><span>◎</span> Мой профиль</button>
+        <button class="drawer-link" data-page="backup"><span>⇧</span> Резервная копия</button>
+        <button class="drawer-link" data-page="settings"><span>⚙</span> Настройки</button>
+        <button class="drawer-link" data-page="about"><span>ⓘ</span> О приложении</button>
+      </nav>
+
+      <div class="drawer-footer">SCHOOL OS 2.0</div>
+    </aside>
+
+    <main class="main-content">
+
+      <!-- ГЛАВНАЯ -->
+      <section id="home-section" class="page-section active" data-page-section="home">
+        <div class="welcome-block">
+          <div>
+            <span class="eyebrow" id="home-date-label">ТВОЙ УЧЕБНЫЙ ДЕНЬ</span>
+            <h1>Привет, <span id="welcome-name">ученик</span>!</h1>
+            <p>Вот что у тебя сегодня.</p>
+          </div>
+          <button id="today-button" class="today-button">Сегодня</button>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="dashboard-card">
+            <span class="card-label">Средний балл</span>
+            <strong id="home-average">—</strong>
+            <small>По всем предметам</small>
+          </article>
+
+          <article class="dashboard-card">
+            <span class="card-label">Оценок</span>
+            <strong id="home-grade-count">0</strong>
+            <small>Всего записано</small>
+          </article>
+
+          <article class="dashboard-card wide">
+            <span class="card-label">Домашние задания</span>
+            <strong id="home-homework-count">0</strong>
+            <small>Осталось выполнить</small>
+          </article>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">РАСПИСАНИЕ</span>
+            <h2>Твоя неделя</h2>
+          </div>
+        </div>
+
+        <div id="date-selector" class="date-selector"></div>
+
+        <div class="selected-day-heading">
+          <div>
+            <h3 id="selected-day-title">Сегодня</h3>
+            <p id="selected-day-subtitle">Твои занятия</p>
+          </div>
+          <span id="lesson-count" class="count-badge">0 уроков</span>
+        </div>
+
+        <div id="lesson-list" class="lesson-list"></div>
+
+        <div id="empty-day" class="empty-state hidden">
+          <div class="empty-icon">◷</div>
+          <h3>На этот день пока нет уроков</h3>
+          <p>Добавь занятия в настройках расписания.</p>
+          <button class="secondary-button" data-page="schedule-settings">
+            Настроить расписание
+          </button>
+        </div>
+      </section>
+
+      <!-- ОЦЕНКИ -->
+      <section id="grades-section" class="page-section" data-page-section="grades">
+        <div class="page-heading">
+          <span class="eyebrow">ТВОИ РЕЗУЛЬТАТЫ</span>
+          <h1>Оценки</h1>
+          <p>Следи за успеваемостью по каждому предмету.</p>
+        </div>
+
+        <div class="average-display">
+          <span>Общий средний балл</span>
+          <strong id="overall-average">—</strong>
+          <small id="overall-status">Добавь первую оценку</small>
+        </div>
+
+        <div class="section-heading">
+          <h2>Предметы</h2>
+          <button id="add-grade-button" class="round-add">+</button>
+        </div>
+
+        <div id="grades-subject-list" class="subject-list"></div>
+      </section>
+
+      <!-- СТАТИСТИКА -->
+      <section id="statistics-section" class="page-section" data-page-section="statistics">
+        <div class="page-heading">
+          <span class="eyebrow">АНАЛИТИКА</span>
+          <h1>Статистика</h1>
+          <p>Разбирайся в своих результатах.</p>
+        </div>
+
+        <div class="period-selector">
+          <button data-period="quarter" class="active">Четверть</button>
+          <button data-period="month">Месяц</button>
+          <button data-period="all">Всё время</button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Средний балл</span>
+            <strong id="statistics-average">—</strong>
+          </article>
+          <article class="stat-card">
+            <span>Оценок</span>
+            <strong id="statistics-count">0</strong>
+          </article>
+        </div>
+
+        <article class="chart-card">
+          <h3>Успеваемость</h3>
+          <div class="chart-container">
+            <canvas id="performance-chart"></canvas>
+          </div>
+          <p id="statistics-trend" class="chart-caption">Пока недостаточно данных</p>
+        </article>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Сильный предмет</span>
+            <strong id="strongest-subject">—</strong>
+            <small id="strongest-average"></small>
+          </article>
+
+          <article class="stat-card">
+            <span>Предмет для внимания</span>
+            <strong id="weakest-subject">—</strong>
+            <small id="weakest-average"></small>
+          </article>
+        </div>
+
+        <article class="chart-card">
+          <h3>Твой профиль</h3>
+          <strong id="profile-stat-name">Универсальный</strong>
+          <p id="profile-match">Здесь появится анализ твоих результатов.</p>
+        </article>
+
+        <div class="section-heading">
+          <h2>Рекомендации</h2>
+        </div>
+
+        <div id="recommendation-list" class="recommendation-list"></div>
+      </section>
+
+      <!-- СТРАНИЦА ПРЕДМЕТА -->
+      <section id="subject-section" class="page-section" data-page-section="subject">
+        <button id="back-to-grades" class="back-button">← Назад к оценкам</button>
+
+        <div class="page-heading">
+          <span class="eyebrow">ПРЕДМЕТ</span>
+          <h1 id="subject-title">Предмет</h1>
+          <p id="subject-subtitle">История твоих результатов</p>
+        </div>
+
+        <div class="subject-score-card">
+          <div class="grade-gauge">
+            <svg viewBox="0 0 220 130" class="gauge-svg" aria-hidden="true">
+              <path class="gauge-track" d="M 20 110 A 90 90 0 0 1 200 110"/>
+              <path id="rating-progress" class="rating-progress" d="M 20 110 A 90 90 0 0 1 200 110"/>
+            </svg>
+
+            <div class="gauge-content">
+              <strong id="rating-average">—</strong>
+              <span>СРЕДНИЙ БАЛЛ</span>
+            </div>
+          </div>
+
+          <div class="rating-info">
+            <strong id="rating-level">—</strong>
+            <span id="rating-status">Добавь оценки</span>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <h2>История оценок</h2>
+          <button id="subject-add-grade" class="round-add">+</button>
+        </div>
+
+        <div id="grade-history" class="grade-list"></div>
+
+        <div class="section-heading">
+          <h2>Домашние задания</h2>
+          <button id="add-homework-button" class="round-add">+</button>
+        </div>
+
+        <div id="subject-homework-list" class="homework-list"></div>
+
+        <h3 class="subsection-title">Выполнено</h3>
+        <div id="completed-homework-list" class="homework-list"></div>
+      </section>
+
+      <!-- КАЛЕНДАРЬ -->
+      <section id="calendar-section" class="page-section" data-page-section="calendar">
+        <div class="page-heading">
+          <span class="eyebrow">ПЛАНИРОВАНИЕ</span>
+          <h1>Календарь</h1>
+          <p>Учебные дни и задания.</p>
+        </div>
+
+        <div class="calendar-card">
+          <div class="calendar-header">
+            <button id="calendar-prev" class="icon-button">‹</button>
+            <h2 id="calendar-month-title">Месяц</h2>
+            <button id="calendar-next" class="icon-button">›</button>
+          </div>
+
+          <div class="calendar-weekdays">
+            <span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span>
+            <span>ПТ</span><span>СБ</span><span>ВС</span>
+          </div>
+
+          <div id="calendar-grid" class="calendar-grid"></div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Выбранный день</h2>
+        </div>
+
+        <div id="calendar-day-details" class="calendar-day-details"></div>
+      </section>
+
+      <!-- ДОМАШНИЕ ЗАДАНИЯ -->
+      <section id="homework-section" class="page-section" data-page-section="homework">
+        <div class="page-heading">
+          <span class="eyebrow">ТВОИ ЗАДАЧИ</span>
+          <h1>Домашние задания</h1>
+          <p>Ничего не забывай и отмечай выполненное.</p>
+        </div>
+
+        <div class="section-heading">
+          <h2>Активные</h2>
+          <button id="homework-page-add" class="round-add">+</button>
+        </div>
+
+        <div id="homework-list" class="homework-list"></div>
+
+        <div class="section-heading">
+          <h2>История выполнения</h2>
+        </div>
+
+        <div id="homework-history" class="homework-list"></div>
+      </section>
+
+      <!-- РАСПИСАНИЕ -->
+      <section id="schedule-settings-section" class="page-section" data-page-section="schedule-settings">
+        <div class="page-heading">
+          <span class="eyebrow">НАСТРОЙКА</span>
+          <h1>Расписание</h1>
+          <p>Создай своё постоянное расписание и исключения для отдельных дат.</p>
+        </div>
+
+        <div id="schedule-settings-content"></div>
+
+        <button id="save-schedule-button" class="primary-button">
+          Сохранить расписание
+        </button>
+      </section>
+
+      <!-- ПРОФИЛЬ -->
+      <section id="profile-section" class="page-section" data-page-section="profile">
+        <div class="page-heading">
+          <span class="eyebrow">ЛИЧНЫЕ ДАННЫЕ</span>
+          <h1>Мой профиль</h1>
+        </div>
+
+        <div class="profile-card">
+          <div id="profile-avatar-large" class="profile-avatar large">У</div>
+          <h2 id="profile-name">Ученик</h2>
+          <p id="profile-class">Класс</p>
+
+          <div class="profile-info">
+            <span>Школа</span>
+            <strong id="profile-school">Не указана</strong>
+          </div>
+
+          <div class="profile-info">
+            <span>Учебный год</span>
+            <strong id="profile-year">—</strong>
+          </div>
+
+          <div class="profile-info">
+            <span>Профиль</span>
+            <strong id="profile-type-display">Универсальный</strong>
+          </div>
+        </div>
+
+        <button id="edit-profile-button" class="secondary-button full-width">
+          Изменить профиль
+        </button>
+      </section>
+
+      <!-- РЕЗЕРВНАЯ КОПИЯ -->
+      <section id="backup-section" class="page-section" data-page-section="backup">
+        <div class="page-heading">
+          <span class="eyebrow">БЕЗОПАСНОСТЬ ДАННЫХ</span>
+          <h1>Резервная копия</h1>
+          <p>Сохраняй и восстанавливай данные School OS.</p>
+        </div>
+
+        <article class="settings-card">
+          <div class="settings-icon">⇧</div>
+          <h3>Экспорт данных</h3>
+          <p>Сохрани оценки, расписание и домашние задания в файл.</p>
+          <button id="backup-export-button" class="primary-button">Скачать копию</button>
+        </article>
+
+        <article class="settings-card">
+          <div class="settings-icon">⇩</div>
+          <h3>Импорт данных</h3>
+          <p>Восстанови ранее сохранённую копию.</p>
+          <label class="secondary-button file-label" for="import-backup">Выбрать файл</label>
+          <input id="import-backup" type="file" accept=".json,application/json" hidden>
+        </article>
+      </section>
+
+      <!-- НАСТРОЙКИ -->
+      <section id="settings-section" class="page-section" data-page-section="settings">
+        <div class="page-heading">
+          <span class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span>
+          <h1>Настройки</h1>
+        </div>
+
+        <div class="settings-card settings-row">
+          <div>
+            <strong>Анимации</strong>
+            <p>Плавные переходы интерфейса</p>
+          </div>
+          <input id="settings-animations" type="checkbox" checked>
+        </div>
+
+        <div class="settings-card">
+          <h3>Удаление данных</h3>
+          <p>Это действие удалит локальный профиль и все сохранённые записи.</p>
+          <button id="clear-data-button" class="danger-button">Удалить все данные</button>
+        </div>
+      </section>
+
+      <!-- О ПРИЛОЖЕНИИ -->
+      <section id="about-section" class="page-section" data-page-section="about">
+        <div class="page-heading">
+          <span class="eyebrow">SCHOOL OS</span>
+          <h1>О приложении</h1>
+          <p>Твоё личное пространство для учёбы.</p>
+        </div>
+
+        <div class="about-logo">S<span>OS</span></div>
+
+        <article class="settings-card">
+          <h3>School OS 2.0</h3>
+          <p>Планирование расписания, контроль оценок, домашние задания и аналитика успеваемости в одном приложении.</p>
+          <small>Версия 2.0</small>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+    <nav class="bottom-navigation">
+      <button class="nav-item active" data-page="home">
+        <span>⌂</span>
+        <small>Главная</small>
+      </button>
+
+      <button class="nav-item" data-page="grades">
+        <span>▤</span>
+        <small>Оценки</small>
+      </button>
+
+      <button class="nav-item" data-page="statistics">
+        <span>▥</span>
+        <small>Статистика</small>
+      </button>
     </nav>
-    <div class="drawer-footer">SCHOOL OS 2.0</div>
-  </aside>
 
-  <main class="main-content">
-
-    <section id="home-section" class="page-section active" data-page-section="home">
-      <div class="welcome-block">
-        <div><span class="eyebrow" id="home-date-label">ТВОЙ УЧЕБНЫЙ ДЕНЬ</span>
-          <h1>Привет, <span id="welcome-name">ученик</span>!</h1>
-          <p>Вот что у тебя сегодня.</p>
-        </div>
-        <button id="today-button" class="today-button">Сегодня</button>
-      </div>
-
-      <div class="dashboard-grid">
-        <article class="dashboard-card">
-          <span class="card-label">Средний балл</span>
-          <strong id="home-average">—</strong>
-          <small>По всем предметам</small>
-        </article>
-        <article class="dashboard-card">
-          <span class="card-label">Оценок</span>
-          <strong id="home-grade-count">0</strong>
-          <small>Всего записано</small>
-        </article>
-        <article class="dashboard-card wide">
-          <span class="card-label">Домашние задания</span>
-          <strong id="home-homework-count">0</strong>
-          <small>Осталось выполнить</small>
-        </article>
-      </div>
-
-      <div class="section-heading">
-        <div><span class="eyebrow">РАСПИСАНИЕ</span><h2>Твоя неделя</h2></div>
-      </div>
-      <div id="date-selector" class="date-selector"></div>
-      <div class="selected-day-heading">
-        <div><h3 id="selected-day-title">Сегодня</h3><p id="selected-day-subtitle">Твои занятия</p></div>
-        <span id="lesson-count" class="count-badge">0 уроков</span>
-      </div>
-      <div id="lesson-list" class="lesson-list"></div>
-      <div id="empty-day" class="empty-state hidden">
-        <div class="empty-icon">◷</div>
-        <h3>На этот день пока нет уроков</h3>
-        <p>Добавь занятия в настройках расписания.</p>
-        <button class="secondary-button" data-page="schedule-settings">Настроить расписание</button>
-      </div>
-    </section>
-
-    <section id="grades-section" class="page-section" data-page-section="grades">
-      <div class="page-heading"><span class="eyebrow">ТВОИ РЕЗУЛЬТАТЫ</span><h1>Оценки</h1><p>Следи за успеваемостью по каждому предмету.</p></div>
-      <div class="average-display">
-        <span>Общий средний балл</span>
-        <strong id="overall-average">—</strong>
-        <small id="overall-status">Добавь первую оценку</small>
-      </div>
-      <div class="section-heading"><h2>Предметы</h2><button id="add-grade-button" class="round-add">+</button></div>
-      <div id="grades-subject-list" class="subject-list"></div>
-    </section>
-
-    <section id="statistics-section" class="page-section" data-page-section="statistics">
-      <div class="page-heading"><span class="eyebrow">АНАЛИТИКА</span><h1>Статистика</h1><p>Разбирайся в своих результатах.</p></div>
-      <div class="period-selector">
-        <button data-period="quarter" class="active">Четверть</button>
-        <button data-period="month">Месяц</button>
-        <button data-period="all">Всё время</button>
-      </div>
-      <div class="stats-grid">
-        <article class="stat-card"><span>Средний балл</span><strong id="statistics-average">—</strong></article>
-        <article class="stat-card"><span>Оценок</span><strong id="statistics-count">0</strong></article>
-      </div>
-      <article class="chart-card"><h3>Успеваемость</h3><div class="chart-container"><canvas id="performance-chart"></canvas></div><p id="statistics-trend" class="chart-caption">Пока недостаточно данных</p></article>
-      <div class="stats-grid">
-        <article class="stat-card"><span>Сильный предмет</span><strong id="strongest-subject">—</strong><small id="strongest-average"></small></article>
-        <article class="stat-card"><span>Предмет для внимания</span><strong id="weakest-subject">—</strong><small id="weakest-average"></small></article>
-      </div>
-      <article class="chart-card"><h3>Твой профиль</h3><strong id="profile-stat-name">Универсальный</strong><p id="profile-match">Здесь появится анализ твоих результатов.</p></article>
-      <div class="section-heading"><h2>Рекомендации</h2></div>
-      <div id="recommendation-list" class="recommendation-list"></div>
-    </section>
-
-    <section id="subject-section" class="page-section" data-page-section="subject">
-      <button id="back-to-grades" class="back-button">← Назад к оценкам</button>
-      <div class="page-heading"><span class="eyebrow">ПРЕДМЕТ</span><h1 id="subject-title">Предмет</h1><p id="subject-subtitle">История твоих результатов</p></div>
-      <div class="subject-score-card">
-        <div class="grade-gauge">
-          <svg viewBox="0 0 220 130" class="gauge-svg" aria-hidden="true">
-            <path class="gauge-track" d="M 20 110 A 90 90 0 0 1 200 110"/>
-            <path id="rating-progress" class="rating-progress" d="M 20 110 A 90 90 0 0 1 200 110"/>
-          </svg>
-          <div class="gauge-content"><strong id="rating-average">—</strong><span>СРЕДНИЙ БАЛЛ</span></div>
-        </div>
-        <div class="rating-info"><strong id="rating-level">—</strong><span id="rating-status">Добавь оценки</span></div>
-      </div>
-      <div class="section-heading"><h2>История оценок</h2><button id="subject-add-grade" class="round-add">+</button></div>
-      <div id="grade-history" class="grade-list"></div>
-      <div class="section-heading"><h2>Домашние задания</h2><button id="add-homework-button" class="round-add">+</button></div>
-      <div id="subject-homework-list" class="homework-list"></div>
-      <h3 class="subsection-title">Выполнено</h3>
-      <div id="completed-homework-list" class="homework-list"></div>
-    </section>
-
-    <section id="calendar-section" class="page-section" data-page-section="calendar">
-      <div class="page-heading"><span class="eyebrow">ПЛАНИРОВАНИЕ</span><h1>Календарь</h1><p>Учебные дни и задания.</p></div>
-      <div class="calendar-card">
-        <div class="calendar-header"><button id="calendar-prev" class="icon-button">‹</button><h2 id="calendar-month-title">Месяц</h2><button id="calendar-next" class="icon-button">›</button></div>
-        <div class="calendar-weekdays"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span></div>
-        <div id="calendar-grid" class="calendar-grid"></div>
-      </div>
-      <div class="section-heading"><h2>Выбранный день</h2></div>
-      <div id="calendar-day-details" class="calendar-day-details"></div>
-    </section>
-
-    <section id="homework-section" class="page-section" data-page-section="homework">
-      <div class="page-heading"><span class="eyebrow">ТВОИ ЗАДАЧИ</span><h1>Домашние задания</h1><p>Ничего не забывай и отмечай выполненное.</p></div>
-      <div class="section-heading"><h2>Активные</h2><button id="homework-page-add" class="round-add">+</button></div>
-      <div id="homework-list" class="homework-list"></div>
-      <div class="section-heading"><h2>История выполнения</h2></div>
-      <div id="homework-history" class="homework-list"></div>
-    </section>
-
-    <section id="schedule-settings-section" class="page-section" data-page-section="schedule-settings">
-      <div class="page-heading"><span class="eyebrow">НАСТРОЙКА</span><h1>Расписание</h1><p>Создай своё постоянное расписание и исключения для отдельных дат.</p></div>
-      <div id="schedule-settings-content"></div>
-      <button id="save-schedule-button" class="primary-button">Сохранить расписание</button>
-    </section>
-
-    <section id="profile-section" class="page-section" data-page-section="profile">
-      <div class="page-heading"><span class="eyebrow">ЛИЧНЫЕ ДАННЫЕ</span><h1>Мой профиль</h1></div>
-      <div class="profile-card">
-        <div id="profile-avatar-large" class="profile-avatar large">У</div>
-        <h2 id="profile-name">Ученик</h2>
-        <p id="profile-class">Класс</p>
-        <div class="profile-info"><span>Школа</span><strong id="profile-school">Не указана</strong></div>
-        <div class="profile-info"><span>Учебный год</span><strong id="profile-year">—</strong></div>
-        <div class="profile-info"><span>Профиль</span><strong id="profile-type-display">Универсальный</strong></div>
-      </div>
-      <button id="edit-profile-button" class="secondary-button full-width">Изменить профиль</button>
-    </section>
-
-    <section id="backup-section" class="page-section" data-page-section="backup">
-      <div class="page-heading"><span class="eyebrow">БЕЗОПАСНОСТЬ ДАННЫХ</span><h1>Резервная копия</h1><p>Сохраняй и восстанавливай данные School OS.</p></div>
-      <article class="settings-card"><div class="settings-icon">⇧</div><h3>Экспорт данных</h3><p>Сохрани оценки, расписание и домашние задания в файл.</p><button id="backup-export-button" class="primary-button">Скачать копию</button></article>
-      <article class="settings-card"><div class="settings-icon">⇩</div><h3>Импорт данных</h3><p>Восстанови ранее сохранённую копию.</p><label class="secondary-button file-label" for="import-backup">Выбрать файл</label><input id="import-backup" type="file" accept=".json,application/json" hidden></article>
-    </section>
-
-    <section id="settings-section" class="page-section" data-page-section="settings">
-      <div class="page-heading"><span class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span><h1>Настройки</h1></div>
-      <div class="settings-card settings-row"><div><strong>Анимации</strong><p>Плавные переходы интерфейса</p></div><input id="settings-animations" type="checkbox" checked></div>
-      <div class="settings-card"><h3>Удаление данных</h3><p>Это действие удалит локальный профиль и все сохранённые записи.</p><button id="clear-data-button" class="danger-button">Удалить все данные</button></div>
-    </section>
-
-    <section id="about-section" class="page-section" data-page-section="about">
-      <div class="page-heading"><span class="eyebrow">SCHOOL OS</span><h1>О приложении</h1><p>Твоё личное пространство для учёбы.</p></div>
-      <div class="about-logo">S<span>OS</span></div>
-      <article class="settings-card"><h3>School OS 2.0</h3><p>Планирование расписания, контроль оценок, домашние задания и аналитика успеваемости в одном приложении.</p><small>Версия 2.0</small></article>
-    </section>
-
-  </main>
-
-  <nav class="bottom-navigation">
-    <button class="nav-item active" data-page="home"><span>⌂</span><small>Главная</small></button>
-    <button class="nav-item" data-page="grades"><span>▤</span><small>Оценки</small></button>
-    <button class="nav-item" data-page="statistics"><span>▥</span><small>Статистика</small></button>
-  </nav>
-</div>
-
-<div id="grade-modal" class="modal-overlay hidden">
-  <div class="modal-card">
-    <div class="modal-header"><div><span class="eyebrow">УСПЕВАЕМОСТЬ</span><h2 id="grade-modal-title">Новая оценка</h2></div><button class="modal-close" data-close-modal="grade-modal">✕</button></div>
-    <form id="grade-form">
-      <input id="grade-id" type="hidden">
-      <div class="field"><label for="grade-subject">Предмет</label><select id="grade-subject" required></select></div>
-      <div class="field"><label for="grade-value">Оценка</label><select id="grade-value" required><option value="">Выбери оценку</option><option value="5">5 — Отлично</option><option value="4">4 — Хорошо</option><option value="3">3 — Удовлетворительно</option><option value="2">2 — Неудовлетворительно</option></select></div>
-      <div class="field"><label for="grade-type">Тип работы</label><select id="grade-type"><option value="Обычная оценка">Обычная оценка</option><option value="Контрольная">Контрольная</option><option value="Самостоятельная">Самостоятельная</option><option value="Домашняя работа">Домашняя работа</option><option value="Тест">Тест</option><option value="Ответ у доски">Ответ у доски</option></select></div>
-      <div class="field"><label for="grade-date">Дата</label><input id="grade-date" type="date" required></div>
-      <div class="field"><label for="grade-comment">Комментарий</label><textarea id="grade-comment" rows="2" placeholder="Необязательно"></textarea></div>
-      <button class="primary-button" type="submit">Сохранить оценку</button>
-    </form>
   </div>
-</div>
 
-<div id="homework-modal" class="modal-overlay hidden">
-  <div class="modal-card">
-    <div class="modal-header"><div><span class="eyebrow">ЗАДАЧИ</span><h2 id="homework-modal-title">Новое задание</h2></div><button class="modal-close" data-close-modal="homework-modal">✕</button></div>
-    <form id="homework-form">
-      <input id="homework-id" type="hidden">
-      <div class="field"><label for="homework-subject">Предмет</label><select id="homework-subject" required></select></div>
-      <div class="field"><label for="homework-text">Задание</label><textarea id="homework-text" rows="3" placeholder="Что нужно сделать?" required maxlength="500"></textarea></div>
-      <div class="field"><label for="homework-date">Срок выполнения</label><input id="homework-date" type="date" required></div>
-      <div class="field"><label for="homework-note">Комментарий</label><input id="homework-note" type="text" placeholder="Страница, номер упражнения..."></div>
-      <button class="primary-button" type="submit">Сохранить задание</button>
-    </form>
+  <!-- МОДАЛЬНОЕ ОКНО ОЦЕНКИ -->
+  <div id="grade-modal" class="modal-overlay hidden" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">УСПЕВАЕМОСТЬ</span>
+          <h2 id="grade-modal-title">Новая оценка</h2>
+        </div>
+        <button class="modal-close" data-close-modal="grade-modal">✕</button>
+      </div>
+
+      <form id="grade-form">
+        <input id="grade-id" type="hidden">
+
+        <div class="field">
+          <label for="grade-subject">Предмет</label>
+          <select id="grade-subject" required></select>
+        </div>
+
+        <div class="field">
+          <label for="grade-value">Оценка</label>
+          <select id="grade-value" required>
+            <option value="">Выбери оценку</option>
+            <option value="5">5 — Отлично</option>
+            <option value="4">4 — Хорошо</option>
+            <option value="3">3 — Удовлетворительно</option>
+            <option value="2">2 — Неудовлетворительно</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="grade-type">Тип работы</label>
+          <select id="grade-type">
+            <option value="Обычная оценка">Обычная оценка</option>
+            <option value="Контрольная">Контрольная</option>
+            <option value="Самостоятельная">Самостоятельная</option>
+            <option value="Домашняя работа">Домашняя работа</option>
+            <option value="Тест">Тест</option>
+            <option value="Ответ у доски">Ответ у доски</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="grade-date">Дата</label>
+          <input id="grade-date" type="date" required>
+        </div>
+
+        <div class="field">
+          <label for="grade-comment">Комментарий</label>
+          <textarea id="grade-comment" rows="2" placeholder="Необязательно"></textarea>
+        </div>
+
+        <button class="primary-button" type="submit">Сохранить оценку</button>
+      </form>
+    </div>
   </div>
-</div>
 
-<div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <!-- МОДАЛЬНОЕ ОКНО ДОМАШНЕГО ЗАДАНИЯ -->
+  <div id="homework-modal" class="modal-overlay hidden" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">ЗАДАЧИ</span>
+          <h2 id="homework-modal-title">Новое задание</h2>
+        </div>
+        <button class="modal-close" data-close-modal="homework-modal">✕</button>
+      </div>
 
-<script src="app.js"></script>
+      <form id="homework-form">
+        <input id="homework-id" type="hidden">
+
+        <div class="field">
+          <label for="homework-subject">Предмет</label>
+          <select id="homework-subject" required></select>
+        </div>
+
+        <div class="field">
+          <label for="homework-text">Задание</label>
+          <textarea id="homework-text" rows="3" placeholder="Что нужно сделать?" required maxlength="500"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="homework-date">Срок выполнения</label>
+          <input id="homework-date" type="date" required>
+        </div>
+
+        <div class="field">
+          <label for="homework-note">Комментарий</label>
+          <input id="homework-note" type="text" placeholder="Страница, номер упражнения...">
+        </div>
+
+        <button class="primary-button" type="submit">Сохранить задание</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- УВЕДОМЛЕНИЯ -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
 </body>
 </html>
