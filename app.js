@@ -1,719 +1,749 @@
-
 'use strict';
 
 /* =========================================================
-   SCHOOL OS 2.0 — APPLICATION CORE
-   Local storage • Grades • Homework • Schedule • Statistics
+   SCHOOL OS 2.0
+   Application Core
+   Grades • Schedule • Homework • Statistics
+   Calendar • Profile • Backup • Local Storage
    ========================================================= */
 
-const SchoolOS = (() => {
+(() => {
   const STORAGE_KEY = 'schoolos_2_data_v2';
 
-  const SUBJECTS = [
-    'Математика', 'Русский язык', 'Литература', 'Английский язык',
-    'Физика', 'История', 'Обществознание', 'Биология',
-    'География', 'Химия', 'Информатика', 'Французский язык'
+  const DEFAULT_SCHEDULE = {
+    1: [
+      'Английский язык',
+      'Кембридж',
+      'Геометрия',
+      'Основы дизайна',
+      'Русский язык',
+      'Литература',
+      'История'
+    ],
+    2: [
+      'Алгебра',
+      'Химия',
+      'Биология',
+      'География',
+      'Физика',
+      'Теория вероятностей',
+      'Обществознание'
+    ],
+    3: [
+      'Алгебра',
+      'Английский язык',
+      'Русский язык',
+      'Литература',
+      'Информатика',
+      'ОБЗР',
+      'История'
+    ],
+    4: [
+      'Биология',
+      'Геометрия',
+      'География',
+      'История',
+      'Химия',
+      'Кембридж',
+      'Физкультура'
+    ],
+    5: [
+      'Теннис',
+      'Русский язык',
+      'Физика',
+      'Алгебра',
+      'Английский язык',
+      'Музыка',
+      'Технология / ИКТ'
+    ]
+  };
+
+  const DAYS = [
+    'Воскресенье',
+    'Понедельник',
+    'Вторник',
+    'Среда',
+    'Четверг',
+    'Пятница',
+    'Суббота'
   ];
 
-  const GRADE_TYPES = [
-    'Контрольная работа',
-    'Самостоятельная работа',
-    'Устный ответ',
-    'Домашняя работа',
-    'Тест',
-    'Проект',
-    'Практическая работа',
-    'Другое'
+  const SUBJECTS = [
+    'Алгебра',
+    'Геометрия',
+    'Русский язык',
+    'Литература',
+    'Английский язык',
+    'Кембридж',
+    'История',
+    'Обществознание',
+    'Биология',
+    'География',
+    'Физика',
+    'Химия',
+    'Теория вероятностей',
+    'Информатика',
+    'ОБЗР',
+    'Основы дизайна',
+    'Физкультура',
+    'Теннис',
+    'Музыка',
+    'Технология / ИКТ'
   ];
 
   const PROFILE_NAMES = {
     physics: 'Физико-математический',
     humanities: 'Гуманитарный',
-    science: 'Естественно-научный',
-    it: 'IT и технический',
-    economics: 'Социально-экономический',
+    natural: 'Естественно-научный',
+    it: 'IT / технический',
+    social: 'Социально-экономический',
     universal: 'Универсальный'
   };
 
-  const DEFAULT_DATA = {
-    version: 2,
-    profile: null,
-    grades: [],
-    homework: [],
-    schedule: {},
-    exceptions: {},
-    settings: {
-      analysisPeriod: 'quarter',
-      averagePrecision: 2,
-      animations: true
-    }
+  const PROFILE_SUBJECTS = {
+    physics: ['Алгебра', 'Геометрия', 'Физика', 'Информатика'],
+    humanities: ['Русский язык', 'Литература', 'История', 'Английский язык'],
+    natural: ['Биология', 'Химия', 'География', 'Физика'],
+    it: ['Информатика', 'Алгебра', 'Геометрия', 'Физика'],
+    social: ['Обществознание', 'История', 'География', 'Алгебра'],
+    universal: SUBJECTS
   };
 
-  let data = loadData();
-  let selectedDate = dateKey(new Date());
-  let selectedSubject = null;
-  let editingGradeId = null;
-  let editingHomeworkId = null;
-  let currentPage = 'home';
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) =>
+    Array.from(root.querySelectorAll(selector));
 
-  /* -------------------- STORAGE -------------------- */
+  const uid = () =>
+    `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-  function loadData() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return structuredClone(DEFAULT_DATA);
+  const todayISO = () => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
 
-      const parsed = JSON.parse(saved);
+  const dateISO = date => {
+    const d = new Date(date);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
 
-      return {
-        ...structuredClone(DEFAULT_DATA),
-        ...parsed,
-        profile: parsed.profile || null,
-        grades: Array.isArray(parsed.grades) ? parsed.grades : [],
-        homework: Array.isArray(parsed.homework) ? parsed.homework : [],
-        schedule: parsed.schedule || {},
-        exceptions: parsed.exceptions || {},
-        settings: {
-          ...DEFAULT_DATA.settings,
-          ...(parsed.settings || {})
-        }
-      };
-    } catch (error) {
-      console.error('Ошибка загрузки данных:', error);
-      return structuredClone(DEFAULT_DATA);
-    }
-  }
-
-  function saveData() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      return true;
-    } catch (error) {
-      console.error('Ошибка сохранения:', error);
-      notify('Не удалось сохранить данные');
-      return false;
-    }
-  }
-
-  function uid() {
-    return crypto.randomUUID
-      ? crypto.randomUUID()
-      : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  }
-
-  /* -------------------- HELPERS -------------------- */
-
-  function $(selector, root = document) {
-    return root.querySelector(selector);
-  }
-
-  function $$(selector, root = document) {
-    return [...root.querySelectorAll(selector)];
-  }
-
-  function dateKey(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  function parseDate(value) {
+  const parseDate = value => {
+    if (!value) return new Date();
     const [year, month, day] = value.split('-').map(Number);
     return new Date(year, month - 1, day);
-  }
+  };
 
-  function formatDate(value, options = {}) {
+  const formatDate = value => {
+    if (!value) return '';
     return parseDate(value).toLocaleDateString('ru-RU', {
       day: 'numeric',
-      month: 'long',
-      ...options
+      month: 'long'
     });
-  }
+  };
 
-  function escapeHTML(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => ({
+  const escapeHTML = value =>
+    String(value ?? '').replace(/[&<>"']/g, char => ({
       '&': '&amp;',
       '<': '&lt;',
       '>': '&gt;',
       '"': '&quot;',
       "'": '&#039;'
     })[char]);
-  }
 
-  function average(values) {
-    if (!values.length) return null;
-    return values.reduce((sum, value) => sum + Number(value), 0) / values.length;
-  }
+  const defaultData = () => ({
+    version: 2,
+    profile: null,
+    grades: [],
+    homework: [],
+    schedule: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
+    scheduleExceptions: {},
+    settings: {
+      animations: true
+    },
+    createdAt: new Date().toISOString()
+  });
 
-  function formatAverage(value) {
-    return value === null ? '—' : value.toFixed(2);
-  }
+  let data = defaultData();
+  let currentPage = 'home';
+  let currentSubject = null;
+  let selectedDate = todayISO();
+  let calendarDate = new Date();
+  let statisticsPeriod = 'quarter';
+  let editingScheduleDay = null;
 
-  function getGrades(subject = null) {
-    return data.grades
-      .filter(grade => !subject || grade.subject === subject)
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }
+  function loadData() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
 
-  function getSubjectAverage(subject) {
-    return average(getGrades(subject).map(grade => grade.value));
-  }
+      if (!saved) {
+        data = defaultData();
+        return;
+      }
 
-  function getAllAverage() {
-    return average(data.grades.map(grade => grade.value));
-  }
+      const parsed = JSON.parse(saved);
+      data = {
+        ...defaultData(),
+        ...parsed,
+        profile: parsed.profile || null,
+        grades: Array.isArray(parsed.grades) ? parsed.grades : [],
+        homework: Array.isArray(parsed.homework) ? parsed.homework : [],
+        schedule: parsed.schedule || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
+        scheduleExceptions: parsed.scheduleExceptions || {},
+        settings: {
+          animations: true,
+          ...(parsed.settings || {})
+        }
+      };
 
-  function notify(message) {
-    let toast = $('#schoolos-toast');
-
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'schoolos-toast';
-      document.body.appendChild(toast);
-      Object.assign(toast.style, {
-        position: 'fixed',
-        left: '50%',
-        bottom: '100px',
-        transform: 'translate(-50%, 15px)',
-        padding: '12px 18px',
-        borderRadius: '13px',
-        background: '#252936',
-        color: '#fff',
-        fontSize: '12px',
-        fontWeight: '600',
-        zIndex: '9999',
-        opacity: '0',
-        pointerEvents: 'none',
-        transition: 'all .3s ease',
-        maxWidth: '85vw',
-        textAlign: 'center'
-      });
+      for (let day = 1; day <= 5; day++) {
+        if (!Array.isArray(data.schedule[day])) {
+          data.schedule[day] = [...DEFAULT_SCHEDULE[day]];
+        }
+      }
+    } catch (error) {
+      console.error('Не удалось загрузить данные:', error);
+      data = defaultData();
     }
+  }
 
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (error) {
+      console.error('Не удалось сохранить данные:', error);
+      showToast('Не удалось сохранить данные');
+    }
+  }
+
+  function showToast(message) {
+    const container = $('#toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = 'toast';
     toast.textContent = message;
-    toast.style.opacity = '1';
-    toast.style.transform = 'translate(-50%, 0)';
+    container.appendChild(toast);
 
-    clearTimeout(notify.timer);
-    notify.timer = setTimeout(() => {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translate(-50%, 15px)';
-    }, 2400);
+    requestAnimationFrame(() => toast.classList.add('show'));
+
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 2600);
   }
 
-  /* -------------------- PROFILE -------------------- */
-
-  function saveProfile(formData) {
-    data.profile = {
-      firstName: formData.firstName,
-      lastName: formData.lastName || '',
-      className: formData.className,
-      school: formData.school || '',
-      academicYear: formData.academicYear,
-      profileType: formData.profileType,
-      createdAt: new Date().toISOString()
-    };
-
-    saveData();
-    renderAll();
-    showApp();
-    notify('Профиль создан');
-  }
-
-  function showApp() {
-    const registration = $('#registration-screen');
-    const app = $('#app');
-
-    if (registration) registration.classList.add('hidden');
-    if (app) app.classList.remove('hidden');
-
-    const loader = $('#loader');
-    if (loader) {
-      setTimeout(() => loader.classList.add('hidden'), 250);
-    }
-  }
-
-  function showRegistration() {
-    const registration = $('#registration-screen');
-    const app = $('#app');
-
-    if (registration) registration.classList.remove('hidden');
-    if (app) app.classList.add('hidden');
-
-    const loader = $('#loader');
-    if (loader) loader.classList.add('hidden');
-  }
-
-  function renderProfile() {
-    if (!data.profile) return;
-
-    const fullName = [
-      data.profile.firstName,
-      data.profile.lastName
-    ].filter(Boolean).join(' ');
-
-    setText('#profile-name', fullName);
-    setText('#profile-class', data.profile.className);
-    setText('#profile-school', data.profile.school || 'Школа не указана');
-    setText('#profile-type', PROFILE_NAMES[data.profile.profileType] || 'Универсальный');
-
-    const avatar = $('#profile-avatar');
-    if (avatar) {
-      avatar.textContent = data.profile.firstName?.[0]?.toUpperCase() || 'S';
-    }
-
-    setText('#header-user-name', data.profile.firstName);
-  }
-
-  function setText(selector, value) {
-    const element = $(selector);
-    if (element) element.textContent = value ?? '';
-  }
-
-  /* -------------------- NAVIGATION -------------------- */
-
-  function navigate(page) {
+  function setPage(page) {
     currentPage = page;
 
-    const sections = $$('[data-page-section], .page-section');
-
-    sections.forEach(section => {
-      const sectionPage = section.dataset.pageSection ||
-        section.id?.replace('-section', '');
-
-      const active = sectionPage === page ||
-        section.id === `${page}-page`;
-
-      section.classList.toggle('hidden', !active);
+    $$('[data-page-section]').forEach(section => {
+      section.classList.toggle(
+        'active',
+        section.dataset.pageSection === page
+      );
+      section.hidden = section.dataset.pageSection !== page;
     });
 
-    $$('[data-page], .nav-item').forEach(button => {
-      const buttonPage = button.dataset.page ||
-        button.dataset.target;
-
-      button.classList.toggle('active', buttonPage === page);
+    $$('[data-page]').forEach(button => {
+      button.classList.toggle('active', button.dataset.page === page);
     });
 
     closeDrawer();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (page === 'home') renderHome();
     if (page === 'grades') renderGrades();
     if (page === 'statistics') renderStatistics();
-    if (page === 'homework') renderHomework();
-    if (page === 'profile') renderProfile();
     if (page === 'calendar') renderCalendar();
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (page === 'homework') renderHomework();
+    if (page === 'schedule-settings') renderScheduleSettings();
+    if (page === 'profile') renderProfile();
+    if (page === 'backup') setupBackup();
+    if (page === 'settings') renderSettings();
   }
 
-  /* -------------------- DRAWER -------------------- */
-
   function openDrawer() {
-    $('#drawer')?.classList.add('active');
-    $('#drawer-overlay')?.classList.add('active');
-    document.body.style.overflow = 'hidden';
+    $('#drawer')?.classList.add('open');
+    $('#drawer-overlay')?.classList.add('visible');
   }
 
   function closeDrawer() {
-    $('#drawer')?.classList.remove('active');
-    $('#drawer-overlay')?.classList.remove('active');
-    document.body.style.overflow = '';
+    $('#drawer')?.classList.remove('open');
+    $('#drawer-overlay')?.classList.remove('visible');
   }
 
-  /* -------------------- DATES -------------------- */
+  function getScheduleForDate(date) {
+    const parsed = parseDate(date);
+    const day = parsed.getDay();
+
+    if (data.scheduleExceptions[date]) {
+      return data.scheduleExceptions[date];
+    }
+
+    if (day === 0 || day === 6) return [];
+    return data.schedule[day] || [];
+  }
+
+  function getDayName(date) {
+    return DAYS[parseDate(date).getDay()];
+  }
+
+  function getGradesForSubject(subject) {
+    return data.grades.filter(grade => grade.subject === subject);
+  }
+
+  function getAverage(grades) {
+    if (!grades.length) return null;
+
+    const sum = grades.reduce((total, grade) => total + Number(grade.value), 0);
+    return Math.round((sum / grades.length) * 100) / 100;
+  }
+
+  function formatAverage(value) {
+    return value === null || value === undefined
+      ? '—'
+      : Number(value).toFixed(2);
+  }
+
+  function getAllSubjects() {
+    const fromGrades = data.grades.map(grade => grade.subject);
+    const fromHomework = data.homework.map(item => item.subject);
+    const fromSchedule = Object.values(data.schedule).flat().map(item =>
+      typeof item === 'string' ? item : item.subject
+    );
+
+    return [...new Set([
+      ...SUBJECTS,
+      ...fromGrades,
+      ...fromHomework,
+      ...fromSchedule
+    ].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  }
+
+  function getSubjectAverage(subject) {
+    return getAverage(getGradesForSubject(subject));
+  }
+
+  function renderHome() {
+    const average = getAverage(data.grades);
+
+    if ($('#home-average')) {
+      $('#home-average').textContent = formatAverage(average);
+    }
+
+    if ($('#home-grade-count')) {
+      $('#home-grade-count').textContent = data.grades.length;
+    }
+
+    if ($('#home-homework-count')) {
+      $('#home-homework-count').textContent =
+        data.homework.filter(item => !item.completed).length;
+    }
+
+    renderDateSelector();
+    renderSelectedDay();
+  }
 
   function renderDateSelector() {
     const container = $('#date-selector');
     if (!container) return;
 
-    const today = new Date();
-    const start = new Date(today);
-    start.setDate(today.getDate() - 3);
+    const selected = parseDate(selectedDate);
+    const start = new Date(selected);
+    start.setDate(start.getDate() - 3);
 
-    const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    let html = '';
 
-    container.innerHTML = '';
-
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 7; i++) {
       const date = new Date(start);
       date.setDate(start.getDate() + i);
 
-      const key = dateKey(date);
-      const button = document.createElement('button');
+      const iso = dateISO(date);
+      const isSelected = iso === selectedDate;
+      const isToday = iso === todayISO();
 
-      button.type = 'button';
-      button.className = 'date-item';
-      if (key === selectedDate) button.classList.add('active');
-      if (key === dateKey(today)) button.classList.add('today');
-
-      button.innerHTML = `
-        <span class="day-name">${dayNames[date.getDay()]}</span>
-        <span class="day-number">${date.getDate()}</span>
+      html += `
+        <button class="date-item ${isSelected ? 'active' : ''} ${isToday ? 'today' : ''}"
+          data-select-date="${iso}" type="button">
+          <span class="date-day">${date.toLocaleDateString('ru-RU', { weekday: 'short' })}</span>
+          <span class="date-number">${date.getDate()}</span>
+        </button>
       `;
-
-      button.addEventListener('click', () => {
-        selectedDate = key;
-        renderDateSelector();
-        renderLessons();
-      });
-
-      container.appendChild(button);
     }
 
-    const active = $('.date-item.active', container);
-    active?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    container.innerHTML = html;
   }
 
-  /* -------------------- SCHEDULE -------------------- */
-
-  function getScheduleForDate(date) {
-    if (data.exceptions[date]) return data.exceptions[date];
-
-    const weekday = parseDate(date).getDay();
-    return data.schedule[String(weekday)] || [];
-  }
-
-  function renderLessons() {
-    const container = $('#lesson-list');
-    if (!container) return;
+  function renderSelectedDay() {
+    const title = $('#selected-day-title');
+    const subtitle = $('#selected-day-subtitle');
+    const count = $('#lesson-count');
+    const list = $('#lesson-list');
+    const empty = $('#empty-day');
 
     const lessons = getScheduleForDate(selectedDate);
 
-    if (!lessons.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state-icon">📚</div>
-          <div class="empty-state-title">На этот день уроков нет</div>
-          <div class="empty-state-description">Можно отдохнуть или добавить расписание в настройках.</div>
-        </div>
-      `;
-      return;
-    }
-
-    const dayHomework = data.homework.filter(task =>
-      task.date === selectedDate && !task.completed
-    );
-
-    container.innerHTML = lessons
-      .slice()
-      .sort((a, b) => (a.start || '').localeCompare(b.start || ''))
-      .map((lesson, index) => {
-        const tasks = dayHomework.filter(task => task.subject === lesson.subject);
-        const homeworkText = tasks.length
-          ? `Домашнее задание: ${tasks.length}`
-          : '';
-
-        const subjectClass = subjectClassName(lesson.subject);
-
-        return `
-          <article class="lesson-card ${subjectClass}" data-subject="${escapeHTML(lesson.subject)}"
-            style="animation-delay:${index * 55}ms">
-            <div class="lesson-time">
-              <strong>${escapeHTML(lesson.start || '--:--')}</strong>
-              <span>${escapeHTML(lesson.end || '')}</span>
-            </div>
-            <div class="lesson-color"></div>
-            <div class="lesson-info">
-              <div class="lesson-name">${escapeHTML(lesson.subject)}</div>
-              <div class="lesson-room">${escapeHTML(lesson.room || 'Кабинет не указан')}</div>
-              ${homeworkText ? `<div class="lesson-homework">${homeworkText}</div>` : ''}
-            </div>
-            <div class="lesson-status">${index + 1}</div>
-          </article>
-        `;
-      }).join('');
-
-    $$('.lesson-card', container).forEach(card => {
-      card.addEventListener('click', () => {
-        openSubject(card.dataset.subject);
-      });
-    });
-  }
-
-  function subjectClassName(subject) {
-    const map = {
-      'Математика': 'subject-math',
-      'Физика': 'subject-physics',
-      'Английский язык': 'subject-english',
-      'Русский язык': 'subject-russian',
-      'История': 'subject-history',
-      'Химия': 'subject-chemistry',
-      'Биология': 'subject-biology'
-    };
-
-    return map[subject] || '';
-  }
-
-  function renderHome() {
-    renderDateSelector();
-    renderLessons();
-
-    setText('#home-average', formatAverage(getAllAverage()));
-    setText('#home-grade-count', data.grades.length);
-    setText('#home-homework-count', data.homework.filter(task => !task.completed).length);
-  }
-
-  /* -------------------- SUBJECT PAGE -------------------- */
-
-  function openSubject(subject) {
-    selectedSubject = subject;
-
-    setText('#subject-title', subject);
-    setText('#subject-average', formatAverage(getSubjectAverage(subject)));
-
-    const section = $('#subject-section') || $('#subject-page');
-
-    if (section) {
-      navigate('subject');
-      renderSubject();
-    } else {
-      navigate('grades');
-      renderSubject();
-    }
-  }
-
-  function renderSubject() {
-    if (!selectedSubject) return;
-
-    const subjectGrades = getGrades(selectedSubject);
-    const averageValue = getSubjectAverage(selectedSubject);
-
-    setText('#subject-title', selectedSubject);
-    setText('#subject-average', formatAverage(averageValue));
-    setText('#subject-grade-count', subjectGrades.length);
-
-    const list = $('#subject-grade-list') || $('#grade-history');
+    if (title) title.textContent = getDayName(selectedDate);
+    if (subtitle) subtitle.textContent = formatDate(selectedDate);
+    if (count) count.textContent = `${lessons.length} занятий`;
 
     if (!list) return;
 
-    if (!subjectGrades.length) {
-      list.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state-icon">📝</div>
-          <div class="empty-state-title">Оценок пока нет</div>
-          <div class="empty-state-description">Добавь первую оценку, чтобы начать отслеживать результат.</div>
-        </div>
+    if (!lessons.length) {
+      list.innerHTML = '';
+      if (empty) empty.hidden = false;
+      return;
+    }
+
+    if (empty) empty.hidden = true;
+
+    list.innerHTML = lessons.map((lesson, index) => {
+      const item = typeof lesson === 'string'
+        ? { subject: lesson, time: '', room: '' }
+        : lesson;
+
+      const subject = item.subject || 'Занятие';
+      const average = getSubjectAverage(subject);
+
+      return `
+        <button class="lesson-card" type="button"
+          data-open-subject="${escapeHTML(subject)}">
+          <span class="lesson-number">${index + 1}</span>
+          <span class="lesson-main">
+            <span class="lesson-name">${escapeHTML(subject)}</span>
+            <span class="lesson-meta">
+              ${item.time ? `<span>${escapeHTML(item.time)}</span>` : ''}
+              ${item.room ? `<span>Кабинет ${escapeHTML(item.room)}</span>` : ''}
+            </span>
+          </span>
+          <span class="lesson-average">${average === null ? '—' : formatAverage(average)}</span>
+        </button>
       `;
-      return;
+    }).join('');
+  }
+
+  function renderGrades() {
+    const container = $('#grades-subject-list');
+    if (!container) return;
+
+    const subjects = getAllSubjects();
+
+    container.innerHTML = subjects.map(subject => {
+      const grades = getGradesForSubject(subject);
+      const average = getAverage(grades);
+
+      return `
+        <button class="subject-row" type="button"
+          data-open-subject="${escapeHTML(subject)}">
+          <span class="subject-row-main">
+            <span class="subject-row-name">${escapeHTML(subject)}</span>
+            <span class="subject-row-meta">${grades.length} оценок</span>
+          </span>
+          <span class="subject-row-average">${formatAverage(average)}</span>
+        </button>
+      `;
+    }).join('');
+
+    const overall = getAverage(data.grades);
+    if ($('#overall-average')) {
+      $('#overall-average').textContent = formatAverage(overall);
     }
 
-    list.innerHTML = subjectGrades.map(grade => `
-      <div class="grade-row" data-grade-id="${grade.id}">
-        <div class="grade-row-main">
-          <div class="grade-row-title">${escapeHTML(grade.type)}</div>
-          <div class="grade-row-subtitle">
-            ${formatDate(grade.date)}${grade.comment ? ` · ${escapeHTML(grade.comment)}` : ''}
+    if ($('#overall-status')) {
+      $('#overall-status').textContent = overall === null
+        ? 'Пока нет оценок'
+        : overall >= 4.5
+          ? 'Отличный результат'
+          : overall >= 3.5
+            ? 'Хороший результат'
+            : 'Есть над чем поработать';
+    }
+  }
+
+  function openSubject(subject) {
+    currentSubject = subject;
+    setPage('subject');
+
+    if ($('#subject-title')) {
+      $('#subject-title').textContent = subject;
+    }
+
+    if ($('#subject-subtitle')) {
+      $('#subject-subtitle').textContent = 'Статистика и история оценок';
+    }
+
+    renderSubject();
+  }
+
+  function renderSubject() {
+    if (!currentSubject) return;
+
+    const grades = getGradesForSubject(currentSubject)
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const average = getAverage(grades);
+
+    if ($('#rating-average')) {
+      $('#rating-average').textContent = formatAverage(average);
+    }
+
+    if ($('#rating-level')) {
+      const level = average === null
+        ? 0
+        : average >= 4.8 ? 5
+          : average >= 4.5 ? 4
+            : average >= 4 ? 3
+              : average >= 3 ? 2 : 1;
+
+      $('#rating-level').textContent = average === null
+        ? '—'
+        : `Уровень ${level}`;
+    }
+
+    if ($('#rating-status')) {
+      $('#rating-status').textContent = average === null
+        ? 'Добавь первую оценку'
+        : average >= 4.5
+          ? 'Отличная успеваемость'
+          : average >= 3.5
+            ? 'Стабильный результат'
+            : 'Нужно немного подтянуть предмет';
+    }
+
+    const history = $('#grade-history');
+
+    if (history) {
+      history.innerHTML = grades.length
+        ? grades.map(grade => `
+          <div class="grade-row">
+            <span class="grade-value">${escapeHTML(grade.value)}</span>
+            <span class="grade-info">
+              <span>${escapeHTML(grade.type || 'Оценка')}</span>
+              <span>${formatDate(grade.date)}</span>
+            </span>
+            <span class="grade-comment">${escapeHTML(grade.comment || '')}</span>
+            <span class="grade-actions">
+              <button type="button" data-edit-grade="${grade.id}" aria-label="Изменить">✎</button>
+              <button type="button" data-delete-grade="${grade.id}" aria-label="Удалить">×</button>
+            </span>
           </div>
-        </div>
-        <div class="grade-value grade-${grade.value}">${grade.value}</div>
-        <button class="icon-button edit-grade" data-id="${grade.id}" aria-label="Редактировать">✎</button>
-        <button class="icon-button delete-grade" data-id="${grade.id}" aria-label="Удалить">×</button>
-      </div>
-    `).join('');
+        `).join('')
+        : '<div class="empty-state">Оценок пока нет</div>';
+    }
 
-    $$('.edit-grade', list).forEach(button => {
-      button.addEventListener('click', event => {
-        event.stopPropagation();
-        editGrade(button.dataset.id);
-      });
-    });
-
-    $$('.delete-grade', list).forEach(button => {
-      button.addEventListener('click', event => {
-        event.stopPropagation();
-        deleteGrade(button.dataset.id);
-      });
-    });
-
-    renderRating(averageValue);
+    renderSubjectHomework();
   }
 
-  function renderRating(value) {
-    const levelElement = $('#rating-level');
-    const averageElement = $('#rating-average');
-    const statusElement = $('#rating-status');
-    const progress = $('.rating-progress');
+  function openGradeModal(grade = null) {
+    const modal = $('#grade-modal');
+    const form = $('#grade-form');
+    if (!modal || !form) return;
 
-    if (averageElement) averageElement.textContent = formatAverage(value);
+    form.reset();
 
-    let level = 0;
-    let status = 'Пока нет оценок';
-    let color = '#858b9a';
-    let percent = 0;
+    $('#grade-id').value = grade?.id || '';
+    $('#grade-subject').value = grade?.subject || currentSubject || '';
+    $('#grade-value').value = grade?.value || '5';
+    $('#grade-type').value = grade?.type || 'Самостоятельная работа';
+    $('#grade-date').value = grade?.date || todayISO();
+    $('#grade-comment').value = grade?.comment || '';
 
-    if (value !== null) {
-      if (value < 3) {
-        level = 1; status = 'Нужно подтянуть'; color = '#f07583';
-        percent = (value - 2) / 1;
-      } else if (value < 4) {
-        level = 2; status = 'Можно лучше'; color = '#f39b67';
-        percent = (value - 3);
-      } else if (value < 4.5) {
-        level = 3; status = 'Хороший результат'; color = '#f4c66b';
-        percent = (value - 4) / .5;
-      } else {
-        level = 4; status = 'Превосходно!'; color = '#54d6a0';
-        percent = (value - 4.5) / .5;
-      }
-    }
-
-    if (levelElement) levelElement.textContent = level || '—';
-    if (statusElement) {
-      statusElement.textContent = status;
-      statusElement.style.color = color;
-    }
-
-    if (progress) {
-      progress.style.stroke = color;
-      progress.style.strokeDasharray = '1';
-      progress.style.strokeDashoffset = String(1 - Math.max(0, Math.min(1, percent)));
-    }
+    modal.classList.add('open');
   }
 
-  /* -------------------- GRADES -------------------- */
+  function closeModal(id) {
+    $(`#${id}`)?.classList.remove('open');
+  }
 
-  function addGrade(gradeData) {
-    if (!gradeData.subject || !gradeData.value || !gradeData.date) {
-      notify('Заполни обязательные поля');
+  function saveGrade(event) {
+    event.preventDefault();
+
+    const id = $('#grade-id').value;
+    const grade = {
+      id: id || uid(),
+      subject: $('#grade-subject').value.trim(),
+      value: Number($('#grade-value').value),
+      type: $('#grade-type').value,
+      date: $('#grade-date').value || todayISO(),
+      comment: $('#grade-comment').value.trim()
+    };
+
+    if (!grade.subject || ![2, 3, 4, 5].includes(grade.value)) {
+      showToast('Проверь предмет и оценку');
       return;
     }
 
-    const grade = {
-      id: uid(),
-      subject: gradeData.subject,
-      value: Number(gradeData.value),
-      type: gradeData.type || 'Другое',
-      date: gradeData.date,
-      comment: gradeData.comment || '',
-      createdAt: new Date().toISOString()
-    };
-
-    data.grades.push(grade);
-    saveData();
-    renderAll();
-    notify('Оценка добавлена');
-  }
-
-  function editGrade(id) {
-    const grade = data.grades.find(item => item.id === id);
-    if (!grade) return;
-
-    editingGradeId = id;
-
-    const form = $('#grade-form');
-    if (!form) return;
-
-    setFormValue(form, 'grade-subject', grade.subject);
-    setFormValue(form, 'grade-value', grade.value);
-    setFormValue(form, 'grade-type', grade.type);
-    setFormValue(form, 'grade-date', grade.date);
-    setFormValue(form, 'grade-comment', grade.comment);
-
-    setText('#grade-modal-title', 'Редактировать оценку');
-    openModal('grade-modal');
-  }
-
-  function updateGrade(id, gradeData) {
-    const index = data.grades.findIndex(item => item.id === id);
-    if (index < 0) return;
-
-    data.grades[index] = {
-      ...data.grades[index],
-      subject: gradeData.subject,
-      value: Number(gradeData.value),
-      type: gradeData.type,
-      date: gradeData.date,
-      comment: gradeData.comment || ''
-    };
+    if (id) {
+      const index = data.grades.findIndex(item => item.id === id);
+      if (index !== -1) data.grades[index] = grade;
+    } else {
+      data.grades.push(grade);
+    }
 
     saveData();
-    renderAll();
-    notify('Оценка обновлена');
+    closeModal('grade-modal');
+
+    if (currentPage === 'subject') renderSubject();
+    renderGrades();
+    renderHome();
+    renderStatistics();
+
+    showToast(id ? 'Оценка обновлена' : 'Оценка добавлена');
   }
 
   function deleteGrade(id) {
     if (!confirm('Удалить эту оценку?')) return;
 
-    data.grades = data.grades.filter(item => item.id !== id);
+    data.grades = data.grades.filter(grade => grade.id !== id);
     saveData();
-    renderAll();
-    notify('Оценка удалена');
+
+    renderGrades();
+    renderSubject();
+    renderHome();
+    renderStatistics();
+
+    showToast('Оценка удалена');
   }
 
-  function setFormValue(form, id, value) {
-    const element = form.querySelector(`#${id}`);
-    if (element) element.value = value ?? '';
+  function getHomeworkForSubject(subject, completed = false) {
+    return data.homework
+      .filter(item => item.subject === subject && Boolean(item.completed) === completed)
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   }
 
-  /* -------------------- HOMEWORK -------------------- */
+  function homeworkCard(item) {
+    return `
+      <article class="homework-card ${item.completed ? 'completed' : ''}">
+        <label class="homework-check">
+          <input type="checkbox" data-toggle-homework="${item.id}"
+            ${item.completed ? 'checked' : ''}>
+          <span></span>
+        </label>
+        <div class="homework-content">
+          <div class="homework-subject">${escapeHTML(item.subject)}</div>
+          <div class="homework-text">${escapeHTML(item.text)}</div>
+          ${item.date ? `<div class="homework-date">До ${formatDate(item.date)}</div>` : ''}
+          ${item.note ? `<div class="homework-note">${escapeHTML(item.note)}</div>` : ''}
+        </div>
+        <div class="homework-actions">
+          <button type="button" data-edit-homework="${item.id}" aria-label="Изменить">✎</button>
+          <button type="button" data-delete-homework="${item.id}" aria-label="Удалить">×</button>
+        </div>
+      </article>
+    `;
+  }
 
-  function addHomework(taskData) {
-    if (!taskData.subject || !taskData.text || !taskData.date) {
-      notify('Заполни обязательные поля');
+  function renderSubjectHomework() {
+    if (!currentSubject) return;
+
+    const active = $('#subject-homework-list');
+    const completed = $('#completed-homework-list');
+
+    if (active) {
+      const items = getHomeworkForSubject(currentSubject, false);
+      active.innerHTML = items.length
+        ? items.map(homeworkCard).join('')
+        : '<div class="empty-state">Нет активных заданий</div>';
+    }
+
+    if (completed) {
+      const items = getHomeworkForSubject(currentSubject, true);
+      completed.innerHTML = items.length
+        ? items.map(homeworkCard).join('')
+        : '<div class="empty-state">История пока пуста</div>';
+    }
+  }
+
+  function renderHomework() {
+    const active = $('#homework-list');
+    const history = $('#homework-history');
+
+    if (active) {
+      const items = data.homework
+        .filter(item => !item.completed)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      active.innerHTML = items.length
+        ? items.map(homeworkCard).join('')
+        : '<div class="empty-state">Все задания выполнены</div>';
+    }
+
+    if (history) {
+      const items = data.homework
+        .filter(item => item.completed)
+        .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+
+      history.innerHTML = items.length
+        ? items.map(homeworkCard).join('')
+        : '<div class="empty-state">Выполненных заданий пока нет</div>';
+    }
+  }
+
+  function openHomeworkModal(item = null) {
+    const modal = $('#homework-modal');
+    const form = $('#homework-form');
+    if (!modal || !form) return;
+
+    form.reset();
+
+    $('#homework-id').value = item?.id || '';
+    $('#homework-subject').value = item?.subject || currentSubject || '';
+    $('#homework-text').value = item?.text || '';
+    $('#homework-date').value = item?.date || selectedDate || todayISO();
+    $('#homework-note').value = item?.note || '';
+
+    modal.classList.add('open');
+  }
+
+  function saveHomework(event) {
+    event.preventDefault();
+
+    const id = $('#homework-id').value;
+    const item = {
+      id: id || uid(),
+      subject: $('#homework-subject').value.trim(),
+      text: $('#homework-text').value.trim(),
+      date: $('#homework-date').value,
+      note: $('#homework-note').value.trim(),
+      completed: false
+    };
+
+    if (!item.subject || !item.text) {
+      showToast('Заполни предмет и задание');
       return;
     }
 
-    data.homework.push({
-      id: uid(),
-      subject: taskData.subject,
-      text: taskData.text,
-      date: taskData.date,
-      note: taskData.note || '',
-      completed: false,
-      createdAt: new Date().toISOString(),
-      completedAt: null
-    });
+    if (id) {
+      const index = data.homework.findIndex(entry => entry.id === id);
+      if (index !== -1) {
+        item.completed = data.homework[index].completed;
+        item.completedAt = data.homework[index].completedAt;
+        data.homework[index] = item;
+      }
+    } else {
+      data.homework.push(item);
+    }
 
     saveData();
-    renderAll();
-    notify('Задание добавлено');
+    closeModal('homework-modal');
+    renderHomework();
+    renderSubjectHomework();
+    renderHome();
+    renderCalendar();
+
+    showToast(id ? 'Задание обновлено' : 'Задание добавлено');
   }
 
-  function editHomework(id) {
-    const task = data.homework.find(item => item.id === id);
-    if (!task) return;
+  function toggleHomework(id, completed) {
+    const item = data.homework.find(entry => entry.id === id);
+    if (!item) return;
 
-    editingHomeworkId = id;
-
-    const form = $('#homework-form');
-    if (!form) return;
-
-    setFormValue(form, 'homework-subject', task.subject);
-    setFormValue(form, 'homework-text', task.text);
-    setFormValue(form, 'homework-date', task.date);
-    setFormValue(form, 'homework-note', task.note);
-
-    setText('#homework-modal-title', 'Редактировать задание');
-    openModal('homework-modal');
-  }
-
-  function updateHomework(id, taskData) {
-    const index = data.homework.findIndex(item => item.id === id);
-    if (index < 0) return;
-
-    data.homework[index] = {
-      ...data.homework[index],
-      subject: taskData.subject,
-      text: taskData.text,
-      date: taskData.date,
-      note: taskData.note || ''
-    };
+    item.completed = completed;
+    item.completedAt = completed ? new Date().toISOString() : null;
 
     saveData();
-    renderAll();
-    notify('Задание обновлено');
-  }
-
-  function toggleHomework(id) {
-    const task = data.homework.find(item => item.id === id);
-    if (!task) return;
-
-    task.completed = !task.completed;
-    task.completedAt = task.completed ? new Date().toISOString() : null;
-
-    saveData();
-    renderAll();
+    renderHomework();
+    renderSubjectHomework();
+    renderHome();
+    renderCalendar();
   }
 
   function deleteHomework(id) {
@@ -721,526 +751,574 @@ const SchoolOS = (() => {
 
     data.homework = data.homework.filter(item => item.id !== id);
     saveData();
-    renderAll();
-    notify('Задание удалено');
+
+    renderHomework();
+    renderSubjectHomework();
+    renderHome();
+    renderCalendar();
+
+    showToast('Задание удалено');
   }
 
-  function renderHomework() {
-    const activeList = $('#homework-list');
-    const historyList = $('#homework-history');
+  function normalizeLesson(lesson) {
+    if (typeof lesson === 'string') {
+      return {
+        id: uid(),
+        subject: lesson,
+        time: '',
+        room: ''
+      };
+    }
 
-    const active = data.homework.filter(task => !task.completed);
-    const completed = data.homework.filter(task => task.completed);
+    return {
+      id: lesson.id || uid(),
+      subject: lesson.subject || '',
+      time: lesson.time || '',
+      room: lesson.room || ''
+    };
+  }
 
-    const renderTask = task => `
-      <article class="homework-card ${task.completed ? 'completed' : ''}" data-task-id="${task.id}">
-        <input class="homework-check" type="checkbox" ${task.completed ? 'checked' : ''} aria-label="Выполнено">
-        <div class="homework-content">
-          <div class="homework-title">${escapeHTML(task.text)}</div>
-          <div class="homework-meta">${escapeHTML(task.subject)} · ${formatDate(task.date)}</div>
-          ${task.note ? `<div class="homework-note">${escapeHTML(task.note)}</div>` : ''}
-          <div class="homework-actions">
-            <button class="edit-homework" data-id="${task.id}">Изменить</button>
-            <button class="delete-homework" data-id="${task.id}">Удалить</button>
+  function renderScheduleSettings() {
+    const container = $('#schedule-settings-content');
+    if (!container) return;
+
+    let html = '';
+
+    for (let day = 1; day <= 5; day++) {
+      const lessons = data.schedule[day] || [];
+
+      html += `
+        <section class="schedule-day" data-schedule-day="${day}">
+          <div class="schedule-day-header">
+            <div>
+              <h3>${DAYS[day]}</h3>
+              <span>${lessons.length} уроков</span>
+            </div>
+            <button type="button" class="schedule-add"
+              data-add-lesson="${day}">+ Добавить</button>
           </div>
+          <div class="schedule-day-lessons">
+            ${lessons.map((rawLesson, index) => {
+              const lesson = normalizeLesson(rawLesson);
+
+              return `
+                <div class="schedule-lesson" data-lesson-id="${lesson.id}">
+                  <span class="schedule-lesson-number">${index + 1}</span>
+                  <div class="schedule-lesson-fields">
+                    <input class="schedule-subject-input"
+                      data-lesson-subject="${lesson.id}"
+                      value="${escapeHTML(lesson.subject)}"
+                      placeholder="Название предмета">
+                    <div class="schedule-extra-fields">
+                      <input type="time" data-lesson-time="${lesson.id}"
+                        value="${escapeHTML(lesson.time)}" aria-label="Время">
+                      <input type="text" data-lesson-room="${lesson.id}"
+                        value="${escapeHTML(lesson.room)}"
+                        placeholder="Кабинет" aria-label="Кабинет">
+                    </div>
+                  </div>
+                  <div class="schedule-lesson-actions">
+                    <button type="button" data-move-lesson-up="${lesson.id}"
+                      data-day="${day}" ${index === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" data-move-lesson-down="${lesson.id}"
+                      data-day="${day}" ${index === lessons.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button type="button" data-remove-lesson="${lesson.id}"
+                      data-day="${day}">×</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    html += `
+      <section class="schedule-exception">
+        <h3>Изменить расписание на конкретную дату</h3>
+        <p>Можно задать отдельный список уроков, не меняя обычное расписание.</p>
+        <div class="schedule-editor-form">
+          <input type="date" id="exception-date" value="${selectedDate}">
+          <button type="button" id="create-exception">Настроить дату</button>
         </div>
-      </article>
+        <div id="exception-editor"></div>
+      </section>
     `;
 
-    if (activeList) {
-      activeList.innerHTML = active.length
-        ? active.sort((a, b) => a.date.localeCompare(b.date)).map(renderTask).join('')
-        : emptyHomeworkMessage('Активных заданий нет');
-      bindHomeworkList(activeList);
-    }
-
-    if (historyList) {
-      historyList.innerHTML = completed.length
-        ? completed.map(renderTask).join('')
-        : emptyHomeworkMessage('История пока пуста');
-      bindHomeworkList(historyList);
-    }
+    container.innerHTML = html;
   }
 
-  function emptyHomeworkMessage(message) {
-    return `
-      <div class="empty-state">
-        <div class="empty-state-icon">✓</div>
-        <div class="empty-state-title">${message}</div>
+  function addScheduleLesson(day) {
+    if (!data.schedule[day]) data.schedule[day] = [];
+
+    data.schedule[day].push({
+      id: uid(),
+      subject: '',
+      time: '',
+      room: ''
+    });
+
+    saveData();
+    renderScheduleSettings();
+  }
+
+  function updateScheduleField(day, id, field, value) {
+    const lessons = data.schedule[day] || [];
+    const index = lessons.findIndex(item =>
+      typeof item === 'object' && item.id === id
+    );
+
+    if (index === -1) return;
+
+    data.schedule[day][index][field] = value;
+    saveData();
+  }
+
+  function removeScheduleLesson(day, id) {
+    if (!confirm('Удалить этот урок из расписания?')) return;
+
+    data.schedule[day] = (data.schedule[day] || []).filter(item =>
+      typeof item === 'object' ? item.id !== id : true
+    );
+
+    saveData();
+    renderScheduleSettings();
+    renderHome();
+    showToast('Урок удалён');
+  }
+
+  function moveScheduleLesson(day, id, direction) {
+    const lessons = (data.schedule[day] || []).map(normalizeLesson);
+    const index = lessons.findIndex(item => item.id === id);
+    const target = index + direction;
+
+    if (index < 0 || target < 0 || target >= lessons.length) return;
+
+    [lessons[index], lessons[target]] = [lessons[target], lessons[index]];
+
+    data.schedule[day] = lessons;
+    saveData();
+    renderScheduleSettings();
+    renderHome();
+  }
+
+  function openExceptionEditor(date) {
+    const editor = $('#exception-editor');
+    if (!editor) return;
+
+    const parsed = parseDate(date);
+    const day = parsed.getDay();
+
+    if (day === 0 || day === 6) {
+      editor.innerHTML = '<p>Выбери будний день.</p>';
+      return;
+    }
+
+    const source = data.scheduleExceptions[date]
+      ? data.scheduleExceptions[date].map(normalizeLesson)
+      : (data.schedule[day] || []).map(normalizeLesson);
+
+    editingScheduleDay = date;
+
+    editor.innerHTML = `
+      <div class="exception-lessons">
+        <h4>${DAYS[day]}, ${formatDate(date)}</h4>
+        ${source.map((lesson, index) => `
+          <div class="schedule-lesson">
+            <span class="schedule-lesson-number">${index + 1}</span>
+            <input data-exception-subject="${lesson.id}"
+              value="${escapeHTML(lesson.subject)}"
+              placeholder="Название предмета">
+            <input type="time" data-exception-time="${lesson.id}"
+              value="${escapeHTML(lesson.time)}">
+            <input data-exception-room="${lesson.id}"
+              value="${escapeHTML(lesson.room)}" placeholder="Кабинет">
+            <button type="button" data-exception-remove="${lesson.id}">×</button>
+          </div>
+        `).join('')}
+        <div class="exception-actions">
+          <button type="button" id="exception-add">+ Урок</button>
+          <button type="button" id="exception-save">Сохранить изменения</button>
+          <button type="button" id="exception-reset">Вернуть обычное расписание</button>
+        </div>
+      </div>
+    `;
+
+    editor.dataset.lessons = JSON.stringify(source);
+  }
+
+  function saveExceptionEditor() {
+    const editor = $('#exception-editor');
+    if (!editor || !editingScheduleDay) return;
+
+    const lessons = JSON.parse(editor.dataset.lessons || '[]');
+
+    const updated = lessons.map(lesson => {
+      const subject = $(`[data-exception-subject="${lesson.id}"]`, editor);
+      const time = $(`[data-exception-time="${lesson.id}"]`, editor);
+      const room = $(`[data-exception-room="${lesson.id}"]`, editor);
+
+      return {
+        ...lesson,
+        subject: subject?.value.trim() || '',
+        time: time?.value || '',
+        room: room?.value.trim() || ''
+      };
+    }).filter(item => item.subject);
+
+    data.scheduleExceptions[editingScheduleDay] = updated;
+    saveData();
+
+    renderHome();
+    renderCalendar();
+    showToast('Расписание на дату сохранено');
+  }
+
+  function addExceptionLesson() {
+    const editor = $('#exception-editor');
+    if (!editor) return;
+
+    const lessons = JSON.parse(editor.dataset.lessons || '[]');
+    lessons.push({
+      id: uid(),
+      subject: '',
+      time: '',
+      room: ''
+    });
+
+    editor.dataset.lessons = JSON.stringify(lessons);
+    openExceptionEditor(editingScheduleDay);
+  }
+
+  function removeExceptionLesson(id) {
+    const editor = $('#exception-editor');
+    if (!editor) return;
+
+    const lessons = JSON.parse(editor.dataset.lessons || '[]')
+      .filter(item => item.id !== id);
+
+    editor.dataset.lessons = JSON.stringify(lessons);
+    openExceptionEditor(editingScheduleDay);
+  }
+
+  function resetException() {
+    if (!editingScheduleDay) return;
+
+    if (!confirm('Вернуть для этой даты обычное расписание?')) return;
+
+    delete data.scheduleExceptions[editingScheduleDay];
+    saveData();
+
+    $('#exception-editor').innerHTML = '';
+    renderHome();
+    renderCalendar();
+    showToast('Обычное расписание восстановлено');
+  }
+
+  function renderCalendar() {
+    const grid = $('#calendar-grid');
+    const title = $('#calendar-month-title');
+
+    if (!grid) return;
+
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+
+    if (title) {
+      title.textContent = calendarDate.toLocaleDateString('ru-RU', {
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    const firstDay = new Date(year, month, 1);
+    const offset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const weekdayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    let html = weekdayLabels.map(day =>
+      `<div class="calendar-weekday">${day}</div>`
+    ).join('');
+
+    for (let i = 0; i < offset; i++) {
+      html += '<div class="calendar-day empty"></div>';
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = dateISO(new Date(year, month, day));
+      const lessons = getScheduleForDate(date);
+      const homework = data.homework.filter(item =>
+        item.date === date && !item.completed
+      );
+
+      html += `
+        <button type="button"
+          class="calendar-day ${date === todayISO() ? 'today' : ''} ${date === selectedDate ? 'selected' : ''}"
+          data-calendar-date="${date}">
+          <span>${day}</span>
+          ${lessons.length ? '<i class="calendar-dot"></i>' : ''}
+          ${homework.length ? '<i class="calendar-homework-dot"></i>' : ''}
+        </button>
+      `;
+    }
+
+    grid.innerHTML = html;
+    renderCalendarDetails(selectedDate);
+  }
+
+  function renderCalendarDetails(date) {
+    const container = $('#calendar-day-details');
+    if (!container) return;
+
+    const lessons = getScheduleForDate(date);
+    const homework = data.homework.filter(item =>
+      item.date === date && !item.completed
+    );
+
+    container.innerHTML = `
+      <h3>${getDayName(date)}, ${formatDate(date)}</h3>
+      <div class="calendar-detail-section">
+        <h4>Занятия</h4>
+        ${lessons.length
+          ? lessons.map((lesson, index) => {
+              const subject = typeof lesson === 'string'
+                ? lesson
+                : lesson.subject;
+
+              return `<div class="calendar-detail-row">
+                <span>${index + 1}. ${escapeHTML(subject)}</span>
+              </div>`;
+            }).join('')
+          : '<p>Занятий нет</p>'}
+      </div>
+      <div class="calendar-detail-section">
+        <h4>Домашние задания</h4>
+        ${homework.length
+          ? homework.map(item => `
+            <div class="calendar-detail-row">
+              <span>${escapeHTML(item.subject)}: ${escapeHTML(item.text)}</span>
+            </div>
+          `).join('')
+          : '<p>Нет заданий на эту дату</p>'}
       </div>
     `;
   }
 
-  function bindHomeworkList(list) {
-    $$('.homework-check', list).forEach(checkbox => {
-      checkbox.addEventListener('change', () => {
-        toggleHomework(checkbox.closest('[data-task-id]').dataset.taskId);
-      });
-    });
+  function getPeriodGrades() {
+    if (statisticsPeriod === 'all') return data.grades;
 
-    $$('.edit-homework', list).forEach(button => {
-      button.addEventListener('click', () => editHomework(button.dataset.id));
-    });
-
-    $$('.delete-homework', list).forEach(button => {
-      button.addEventListener('click', () => deleteHomework(button.dataset.id));
-    });
-  }
-
-  /* -------------------- GRADES OVERVIEW -------------------- */
-
-  function renderGrades() {
-    const list = $('#grades-subject-list') || $('#subject-list');
-    if (!list) return;
-
-    const subjects = [...new Set([
-      ...SUBJECTS,
-      ...data.grades.map(grade => grade.subject)
-    ])];
-
-    list.innerHTML = subjects.map(subject => {
-      const grades = getGrades(subject);
-      const avg = getSubjectAverage(subject);
-
-      return `
-        <button class="subject-row" data-subject="${escapeHTML(subject)}">
-          <div class="subject-row-main">
-            <div class="subject-row-title">${escapeHTML(subject)}</div>
-            <div class="subject-row-subtitle">${grades.length} оценок</div>
-          </div>
-          <div class="grade-value ${avg ? `grade-${Math.round(avg)}` : ''}">
-            ${formatAverage(avg)}
-          </div>
-        </button>
-      `;
-    }).join('');
-
-    $$('.subject-row', list).forEach(button => {
-      button.addEventListener('click', () => openSubject(button.dataset.subject));
-    });
-  }
-
-  /* -------------------- STATISTICS -------------------- */
-
-  function getQuarterGrades() {
     const now = new Date();
-    const quarterStart = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
-    const startKey = dateKey(quarterStart);
-    const endKey = dateKey(now);
+    const year = now.getFullYear();
+    const month = now.getMonth();
 
-    return data.grades.filter(grade =>
-      grade.date >= startKey && grade.date <= endKey
-    );
-  }
+    let start;
 
-  function getSubjectStatistics() {
-    const names = [...new Set(data.grades.map(grade => grade.subject))];
-
-    return names.map(subject => ({
-      subject,
-      average: getSubjectAverage(subject),
-      count: getGrades(subject).length
-    })).sort((a, b) => b.average - a.average);
-  }
-
-  function getTrend() {
-    const grades = getQuarterGrades().sort((a, b) => a.date.localeCompare(b.date));
-
-    if (grades.length < 4) return 'Недостаточно данных';
-
-    const middle = Math.floor(grades.length / 2);
-    const first = average(grades.slice(0, middle).map(g => g.value));
-    const second = average(grades.slice(middle).map(g => g.value));
-
-    if (second - first > .15) return 'Успеваемость растёт';
-    if (first - second > .15) return 'Успеваемость снижается';
-    return 'Успеваемость стабильна';
-  }
-
-  function generateRecommendations() {
-    const stats = getSubjectStatistics();
-    const recommendations = [];
-
-    if (!stats.length) {
-      return [{
-        icon: '📊',
-        title: 'Начни вести оценки',
-        text: 'Добавляй оценки по предметам, чтобы получить персональную аналитику.'
-      }];
+    if (statisticsPeriod === 'month') {
+      start = new Date(year, month, 1);
+    } else {
+      const quarterStart = Math.floor(month / 3) * 3;
+      start = new Date(year, quarterStart, 1);
     }
 
-    const weakest = stats[stats.length - 1];
-    const strongest = stats[0];
-
-    if (weakest.average < 4) {
-      recommendations.push({
-        icon: '🎯',
-        title: `Обрати внимание на предмет «${weakest.subject}»`,
-        text: `Текущий средний балл — ${formatAverage(weakest.average)}. Попробуй уделить этому предмету больше внимания.`
-      });
-    }
-
-    if (strongest.average >= 4.5) {
-      recommendations.push({
-        icon: '⭐',
-        title: `Сильная сторона — ${strongest.subject}`,
-        text: `Средний балл ${formatAverage(strongest.average)}. Сохраняй текущий уровень.`
-      });
-    }
-
-    const profileType = data.profile?.profileType;
-
-    const profileSubjects = {
-      physics: ['Математика', 'Физика'],
-      humanities: ['Русский язык', 'Литература', 'История'],
-      science: ['Биология', 'Химия', 'Физика'],
-      it: ['Информатика', 'Математика', 'Физика'],
-      economics: ['Математика', 'Обществознание', 'История'],
-      universal: []
-    };
-
-    const importantSubjects = profileSubjects[profileType] || [];
-
-    importantSubjects.forEach(subject => {
-      const subjectAvg = getSubjectAverage(subject);
-
-      if (subjectAvg !== null && subjectAvg < 4.5) {
-        recommendations.push({
-          icon: '🧭',
-          title: `Предмет профильного направления: ${subject}`,
-          text: `Средний балл — ${formatAverage(subjectAvg)}. Это направление связано с выбранным образовательным профилем.`
-        });
-      }
-    });
-
-    const trend = getTrend();
-
-    if (trend === 'Успеваемость растёт') {
-      recommendations.push({
-        icon: '📈',
-        title: 'Положительная динамика',
-        text: 'Результаты за четверть улучшаются. Продолжай в том же темпе.'
-      });
-    } else if (trend === 'Успеваемость снижается') {
-      recommendations.push({
-        icon: '⚡',
-        title: 'Измени подход к подготовке',
-        text: 'Последние результаты ниже предыдущих. Попробуй разобраться, какие темы вызывают трудности.'
-      });
-    }
-
-    if (!recommendations.length) {
-      recommendations.push({
-        icon: '✨',
-        title: 'Хорошая работа',
-        text: 'Пока нет выраженных проблем. Продолжай следить за результатами.'
-      });
-    }
-
-    return recommendations.slice(0, 5);
+    const startISO = dateISO(start);
+    return data.grades.filter(grade => grade.date >= startISO);
   }
 
   function renderStatistics() {
-    const grades = getQuarterGrades();
-    const quarterAverage = average(grades.map(grade => grade.value));
-    const stats = getSubjectStatistics();
+    const grades = getPeriodGrades();
+    const average = getAverage(grades);
 
-    setText('#statistics-average', formatAverage(quarterAverage));
-    setText('#statistics-count', grades.length);
-    setText('#statistics-trend', getTrend());
-    setText('#statistics-subject-count', stats.length);
-
-    const weakest = stats.length ? stats[stats.length - 1] : null;
-    const strongest = stats.length ? stats[0] : null;
-
-    setText('#weakest-subject', weakest?.subject || '—');
-    setText('#strongest-subject', strongest?.subject || '—');
-
-    const recommendationContainer = $('#recommendation-list');
-    if (recommendationContainer) {
-      recommendationContainer.innerHTML = generateRecommendations().map(item => `
-        <article class="recommendation-card">
-          <div class="recommendation-icon">${item.icon}</div>
-          <div>
-            <div class="recommendation-title">${escapeHTML(item.title)}</div>
-            <div class="recommendation-text">${escapeHTML(item.text)}</div>
-          </div>
-        </article>
-      `).join('');
+    if ($('#statistics-average')) {
+      $('#statistics-average').textContent = formatAverage(average);
     }
 
-    renderPerformanceChart();
+    if ($('#statistics-count')) {
+      $('#statistics-count').textContent = grades.length;
+    }
+
+    const subjects = [...new Set(grades.map(grade => grade.subject))];
+
+    const averages = subjects.map(subject => ({
+      subject,
+      average: getAverage(grades.filter(grade => grade.subject === subject))
+    })).filter(item => item.average !== null);
+
+    averages.sort((a, b) => b.average - a.average);
+
+    if ($('#strongest-subject')) {
+      $('#strongest-subject').textContent = averages[0]?.subject || '—';
+    }
+
+    if ($('#strongest-average')) {
+      $('#strongest-average').textContent = averages.length
+        ? formatAverage(averages[0].average)
+        : '—';
+    }
+
+    if ($('#weakest-subject')) {
+      $('#weakest-subject').textContent =
+        averages.length ? averages[averages.length - 1].subject : '—';
+    }
+
+    if ($('#weakest-average')) {
+      $('#weakest-average').textContent = averages.length
+        ? formatAverage(averages[averages.length - 1].average)
+        : '—';
+    }
+
+    renderPerformanceChart(grades);
+    renderRecommendations(averages);
   }
 
-  function renderPerformanceChart() {
-    const canvas = $('#performance-chart');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const width = canvas.clientWidth || 320;
-    const height = 190;
-    const ratio = window.devicePixelRatio || 1;
-
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    canvas.style.height = `${height}px`;
-
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    const grades = getQuarterGrades().sort((a, b) => a.date.localeCompare(b.date));
-
-    ctx.strokeStyle = 'rgba(255,255,255,.07)';
-    ctx.lineWidth = 1;
-
-    for (let i = 0; i < 4; i++) {
-      const y = 15 + i * 48;
-
-      ctx.beginPath();
-      ctx.moveTo(30, y);
-      ctx.lineTo(width - 8, y);
-      ctx.stroke();
-    }
+  function renderPerformanceChart(grades) {
+    const container = $('#performance-chart');
+    if (!container) return;
 
     if (!grades.length) {
-      ctx.fillStyle = '#858b9a';
-      ctx.font = '12px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Добавь оценки для построения графика', width / 2, height / 2);
+      container.innerHTML = '<div class="empty-state">Пока недостаточно данных для графика</div>';
       return;
     }
 
+    const sorted = [...grades].sort((a, b) => a.date.localeCompare(b.date));
     const grouped = {};
 
-    grades.forEach(grade => {
-      if (!grouped[grade.date]) grouped[grade.date] = [];
-      grouped[grade.date].push(grade.value);
+    sorted.forEach(grade => {
+      const date = grade.date;
+      if (!grouped[date]) grouped[date] = [];
+      grouped[date].push(Number(grade.value));
     });
 
     const points = Object.entries(grouped).map(([date, values]) => ({
       date,
-      value: average(values)
+      average: values.reduce((a, b) => a + b, 0) / values.length
     }));
 
-    const left = 30;
-    const right = width - 12;
-    const top = 18;
-    const bottom = height - 25;
-    const chartHeight = bottom - top;
-    const chartWidth = right - left;
+    const width = 600;
+    const height = 190;
+    const padding = 25;
+    const chartWidth = width - padding * 2;
+    const chartHeight = height - padding * 2;
 
-    ctx.fillStyle = '#858b9a';
-    ctx.font = '10px Inter, sans-serif';
-    ctx.textAlign = 'right';
+    const coordinates = points.map((point, index) => {
+      const x = points.length === 1
+        ? width / 2
+        : padding + (index / (points.length - 1)) * chartWidth;
 
-    [5, 4, 3, 2].forEach((value, index) => {
-      ctx.fillText(String(value), 21, top + index * chartHeight / 3 + 3);
+      const y = padding + ((5 - point.average) / 3) * chartHeight;
+
+      return { x, y, ...point };
     });
 
-    const coords = points.map((point, index) => ({
-      x: points.length === 1
-        ? left + chartWidth / 2
-        : left + index * chartWidth / (points.length - 1),
-      y: bottom - ((point.value - 2) / 3) * chartHeight
-    }));
+    const line = coordinates.map((point, index) =>
+      `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
+    ).join(' ');
 
-    if (coords.length > 1) {
-      const gradient = ctx.createLinearGradient(0, top, 0, bottom);
-      gradient.addColorStop(0, 'rgba(167,139,250,.25)');
-      gradient.addColorStop(1, 'rgba(167,139,250,0)');
+    const circles = coordinates.map(point => `
+      <circle cx="${point.x}" cy="${point.y}" r="4">
+        <title>${formatDate(point.date)}: ${point.average.toFixed(2)}</title>
+      </circle>
+    `).join('');
 
-      ctx.beginPath();
-      ctx.moveTo(coords[0].x, bottom);
-      coords.forEach(point => ctx.lineTo(point.x, point.y));
-      ctx.lineTo(coords[coords.length - 1].x, bottom);
-      ctx.closePath();
-      ctx.fillStyle = gradient;
-      ctx.fill();
-
-      ctx.beginPath();
-      coords.forEach((point, index) => {
-        if (index === 0) ctx.moveTo(point.x, point.y);
-        else ctx.lineTo(point.x, point.y);
-      });
-
-      ctx.strokeStyle = '#a78bfa';
-      ctx.lineWidth = 3;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
-
-    coords.forEach(point => {
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#c7b8ff';
-      ctx.fill();
-      ctx.strokeStyle = '#171923';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
+    container.innerHTML = `
+      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="График успеваемости">
+        ${[2, 3, 4, 5].map(value => {
+          const y = padding + ((5 - value) / 3) * chartHeight;
+          return `
+            <line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" class="chart-grid-line"/>
+            <text x="5" y="${y + 4}" class="chart-label">${value}</text>
+          `;
+        }).join('')}
+        <path d="${line}" class="chart-line" fill="none"/>
+        ${circles}
+      </svg>
+    `;
   }
 
-  /* -------------------- CALENDAR -------------------- */
-
-  function renderCalendar() {
-    const container = $('#calendar-grid');
+  function renderRecommendations(averages) {
+    const container = $('#recommendation-list');
     if (!container) return;
 
-    const year = parseDate(selectedDate).getFullYear();
-    const month = parseDate(selectedDate).getMonth();
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const offset = (firstDay + 6) % 7;
+    const profileType = data.profile?.type || 'universal';
+    const relevant = PROFILE_SUBJECTS[profileType] || SUBJECTS;
 
-    setText('#calendar-month-title',
-      new Date(year, month, 1).toLocaleDateString('ru-RU', {
-        month: 'long',
-        year: 'numeric'
-      })
-    );
-
-    const cells = [];
-
-    for (let i = 0; i < offset; i++) {
-      cells.push('<div class="calendar-day muted"></div>');
+    if ($('#profile-stat-name')) {
+      $('#profile-stat-name').textContent =
+        PROFILE_NAMES[profileType] || PROFILE_NAMES.universal;
     }
 
-    for (let day = 1; day <= daysInMonth; day++) {
-      const key = dateKey(new Date(year, month, day));
-      const active = key === selectedDate;
-      const today = key === dateKey(new Date());
+    const matching = averages.filter(item => relevant.includes(item.subject));
+    const match = averages.length
+      ? Math.round((matching.length / averages.length) * 100)
+      : 0;
 
-      cells.push(`
-        <button class="calendar-day ${active ? 'active' : ''} ${today ? 'today' : ''}"
-          data-date="${key}">${day}</button>
-      `);
+    if ($('#profile-match')) {
+      $('#profile-match').textContent = `${match}%`;
     }
 
-    container.innerHTML = cells.join('');
+    const recommendations = [];
 
-    $$('.calendar-day[data-date]', container).forEach(button => {
-      button.addEventListener('click', () => {
-        selectedDate = button.dataset.date;
-        renderCalendar();
-        renderHome();
-      });
-    });
-  }
+    const weak = averages.filter(item => item.average < 4);
 
-  /* -------------------- MODALS -------------------- */
-
-  function openModal(id) {
-    const modal = document.getElementById(id);
-    if (!modal) return;
-
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeModal(id) {
-    const modal = document.getElementById(id);
-    if (!modal) return;
-
-    modal.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-
-  function closeAllModals() {
-    $$('.modal-overlay.active').forEach(modal => {
-      modal.classList.remove('active');
-    });
-
-    document.body.style.overflow = '';
-  }
-
-  /* -------------------- FORM HANDLING -------------------- */
-
-  function getFormValue(form, id) {
-    return form.querySelector(`#${id}`)?.value?.trim() || '';
-  }
-
-  function handleRegistration(form) {
-    const formData = {
-      firstName: getFormValue(form, 'first-name'),
-      lastName: getFormValue(form, 'last-name'),
-      className: getFormValue(form, 'class-name'),
-      school: getFormValue(form, 'school-name'),
-      academicYear: getFormValue(form, 'academic-year'),
-      profileType: getFormValue(form, 'profile-type')
-    };
-
-    if (!formData.firstName || !formData.className || !formData.academicYear || !formData.profileType) {
-      notify('Заполни обязательные поля');
-      return;
+    if (weak.length) {
+      recommendations.push(
+        `Обрати внимание на предмет «${weak[weak.length - 1].subject}»: сейчас средний балл ниже 4.`
+      );
     }
 
-    saveProfile(formData);
-  }
+    const strong = averages.filter(item => item.average >= 4.5);
 
-  function handleGradeForm(form) {
-    const gradeData = {
-      subject: getFormValue(form, 'grade-subject'),
-      value: getFormValue(form, 'grade-value'),
-      type: getFormValue(form, 'grade-type'),
-      date: getFormValue(form, 'grade-date') || dateKey(new Date()),
-      comment: getFormValue(form, 'grade-comment')
-    };
-
-    if (![2, 3, 4, 5].includes(Number(gradeData.value))) {
-      notify('Выбери оценку от 2 до 5');
-      return;
+    if (strong.length) {
+      recommendations.push(
+        `Сильная сторона — ${strong.map(item => item.subject).slice(0, 2).join(' и ')}. Продолжай в том же духе.`
+      );
     }
 
-    if (editingGradeId) {
-      updateGrade(editingGradeId, gradeData);
-      editingGradeId = null;
-    } else {
-      addGrade(gradeData);
+    if (data.homework.some(item => !item.completed)) {
+      recommendations.push('Проверь список домашних заданий и сроки выполнения.');
     }
 
-    closeAllModals();
-    form.reset();
-  }
-
-  function handleHomeworkForm(form) {
-    const taskData = {
-      subject: getFormValue(form, 'homework-subject'),
-      text: getFormValue(form, 'homework-text'),
-      date: getFormValue(form, 'homework-date'),
-      note: getFormValue(form, 'homework-note')
-    };
-
-    if (editingHomeworkId) {
-      updateHomework(editingHomeworkId, taskData);
-      editingHomeworkId = null;
-    } else {
-      addHomework(taskData);
+    if (!recommendations.length) {
+      recommendations.push('Добавляй оценки и домашние задания — здесь появится анализ успеваемости.');
     }
 
-    closeAllModals();
-    form.reset();
+    container.innerHTML = recommendations.map(item =>
+      `<div class="recommendation-item">${escapeHTML(item)}</div>`
+    ).join('');
   }
 
-  /* -------------------- SCHEDULE EDITOR -------------------- */
+  function renderProfile() {
+    const profile = data.profile;
+    if (!profile) return;
 
-  function saveSchedule(weekday, lessons) {
-    data.schedule[String(weekday)] = lessons;
-    saveData();
-    renderHome();
-    notify('Расписание сохранено');
+    const fullName = [profile.firstName, profile.lastName]
+      .filter(Boolean).join(' ');
+
+    if ($('#profile-name')) $('#profile-name').textContent = fullName;
+    if ($('#profile-class')) $('#profile-class').textContent = profile.className || '—';
+    if ($('#profile-school')) $('#profile-school').textContent = profile.school || 'Не указана';
+    if ($('#profile-year')) $('#profile-year').textContent = profile.academicYear || '—';
+
+    if ($('#profile-type-display')) {
+      $('#profile-type-display').textContent =
+        PROFILE_NAMES[profile.type] || PROFILE_NAMES.universal;
+    }
+
+    if ($('#profile-avatar-large')) {
+      $('#profile-avatar-large').textContent =
+        (profile.firstName || 'У').charAt(0).toUpperCase();
+    }
+
+    if ($('#profile-avatar')) {
+      $('#profile-avatar').textContent =
+        (profile.firstName || 'У').charAt(0).toUpperCase();
+    }
   }
 
-  function addScheduleException(date, lessons) {
-    data.exceptions[date] = lessons;
-    saveData();
-    renderHome();
-    notify('Расписание на дату обновлено');
+  function setupBackup() {
+    const exportButton = $('#backup-export-button');
+    if (exportButton) exportButton.disabled = false;
   }
-
-  /* -------------------- BACKUP -------------------- */
 
   function exportBackup() {
     const backup = {
@@ -1257,11 +1335,11 @@ const SchoolOS = (() => {
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = `SchoolOS-backup-${dateKey(new Date())}.json`;
+    link.download = `school-os-backup-${todayISO()}.json`;
     link.click();
 
     URL.revokeObjectURL(url);
-    notify('Резервная копия подготовлена');
+    showToast('Резервная копия создана');
   }
 
   function importBackup(file) {
@@ -1273,128 +1351,88 @@ const SchoolOS = (() => {
       try {
         const imported = JSON.parse(event.target.result);
 
-        if (!imported || !Array.isArray(imported.grades) ||
-            !Array.isArray(imported.homework)) {
-          throw new Error('Некорректный файл');
+        if (!imported || typeof imported !== 'object') {
+          throw new Error('Неверный формат');
         }
 
-        if (!confirm('Импортировать данные? Текущие данные будут заменены.')) return;
+        if (!confirm('Импортировать данные? Текущие данные будут заменены.')) {
+          return;
+        }
 
         data = {
-          ...structuredClone(DEFAULT_DATA),
-          ...imported
+          ...defaultData(),
+          ...imported,
+          grades: Array.isArray(imported.grades) ? imported.grades : [],
+          homework: Array.isArray(imported.homework) ? imported.homework : [],
+          schedule: imported.schedule || JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
+          scheduleExceptions: imported.scheduleExceptions || {},
+          settings: {
+            animations: true,
+            ...(imported.settings || {})
+          }
         };
 
         saveData();
-        renderAll();
-        notify('Данные восстановлены');
+        location.reload();
       } catch (error) {
-        notify('Не удалось прочитать резервную копию');
+        showToast('Не удалось прочитать резервную копию');
       }
     };
 
     reader.readAsText(file);
   }
 
-  /* -------------------- SETTINGS -------------------- */
+  function renderSettings() {
+    const checkbox = $('#settings-animations');
+    if (checkbox) {
+      checkbox.checked = data.settings.animations !== false;
+    }
+  }
 
   function clearAllData() {
-    if (!confirm('Удалить все данные School OS? Это действие нельзя отменить.')) return;
+    if (!confirm('Удалить все данные School OS? Это действие нельзя отменить.')) {
+      return;
+    }
 
     localStorage.removeItem(STORAGE_KEY);
-    data = structuredClone(DEFAULT_DATA);
     location.reload();
   }
 
-  /* -------------------- BIND EVENTS -------------------- */
+  function completeRegistration(event) {
+    event.preventDefault();
 
-  function bindEvents() {
-    const registrationForm = $('#registration-form');
-    registrationForm?.addEventListener('submit', event => {
-      event.preventDefault();
-      handleRegistration(registrationForm);
-    });
+    const firstName = $('#first-name')?.value.trim();
+    const lastName = $('#last-name')?.value.trim();
+    const className = $('#class-name')?.value.trim();
+    const academicYear = $('#academic-year')?.value;
+    const school = $('#school-name')?.value.trim();
+    const type = $('#profile-type')?.value || 'universal';
 
-    const gradeForm = $('#grade-form');
-    gradeForm?.addEventListener('submit', event => {
-      event.preventDefault();
-      handleGradeForm(gradeForm);
-    });
+    if (!firstName || !className || !academicYear) {
+      showToast('Заполни обязательные поля');
+      return;
+    }
 
-    const homeworkForm = $('#homework-form');
-    homeworkForm?.addEventListener('submit', event => {
-      event.preventDefault();
-      handleHomeworkForm(homeworkForm);
-    });
+    data.profile = {
+      firstName,
+      lastName,
+      className,
+      academicYear,
+      school,
+      type
+    };
 
-    $('#add-grade-button')?.addEventListener('click', () => {
-      editingGradeId = null;
-      if (selectedSubject) setFormValue($('#grade-form'), 'grade-subject', selectedSubject);
-      setFormValue($('#grade-form'), 'grade-date', selectedDate);
-      setText('#grade-modal-title', 'Добавить оценку');
-      openModal('grade-modal');
-    });
-
-    $('#add-homework-button')?.addEventListener('click', () => {
-      editingHomeworkId = null;
-      if (selectedSubject) setFormValue($('#homework-form'), 'homework-subject', selectedSubject);
-      setFormValue($('#homework-form'), 'homework-date', selectedDate);
-      setText('#homework-modal-title', 'Новое задание');
-      openModal('homework-modal');
-    });
-
-    $('#menu-button')?.addEventListener('click', openDrawer);
-    $('#burger-button')?.addEventListener('click', openDrawer);
-    $('#drawer-close')?.addEventListener('click', closeDrawer);
-    $('#drawer-overlay')?.addEventListener('click', closeDrawer);
-
-    $$('[data-page], [data-target]').forEach(button => {
-      button.addEventListener('click', () => {
-        navigate(button.dataset.page || button.dataset.target);
-      });
-    });
-
-    $$('[data-close-modal]').forEach(button => {
-      button.addEventListener('click', () => {
-        closeModal(button.dataset.closeModal);
-      });
-    });
-
-    $$('.modal-overlay').forEach(overlay => {
-      overlay.addEventListener('click', event => {
-        if (event.target === overlay) closeModal(overlay.id);
-      });
-    });
-
-    $('#export-backup')?.addEventListener('click', exportBackup);
-    $('#backup-export-button')?.addEventListener('click', exportBackup);
-
-    $('#import-backup')?.addEventListener('change', event => {
-      importBackup(event.target.files?.[0]);
-    });
-
-    $('#clear-data-button')?.addEventListener('click', clearAllData);
-
-    $('#settings-animations')?.addEventListener('change', event => {
-      data.settings.animations = event.target.checked;
-      saveData();
-    });
-
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        closeDrawer();
-        closeAllModals();
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (currentPage === 'statistics') renderPerformanceChart();
-    });
+    saveData();
+    showApp();
   }
 
-  /* -------------------- RENDER ALL -------------------- */
+  function showApp() {
+    const registration = $('#registration-screen');
+    const app = $('#app');
 
-  function renderAll() {
+    if (registration) registration.hidden = true;
+    if (app) app.hidden = false;
+
     renderProfile();
     renderHome();
     renderGrades();
@@ -1402,50 +1440,250 @@ const SchoolOS = (() => {
     renderHomework();
     renderCalendar();
 
-    if (currentPage === 'subject') renderSubject();
-  }
-
-  /* -------------------- INIT -------------------- */
-
-  function init() {
-    bindEvents();
-
-    if (!data.profile) {
-      showRegistration();
-    } else {
-      showApp();
-      renderAll();
-    }
+    setPage('home');
 
     const loader = $('#loader');
-
     if (loader) {
-      setTimeout(() => loader.classList.add('hidden'), 350);
+      loader.classList.add('hidden');
+      setTimeout(() => loader.remove(), 500);
     }
-
-    const gradeDate = $('#grade-date');
-    if (gradeDate && !gradeDate.value) gradeDate.value = dateKey(new Date());
-
-    const homeworkDate = $('#homework-date');
-    if (homeworkDate && !homeworkDate.value) homeworkDate.value = dateKey(new Date());
-
-    console.log('School OS 2.0 initialized');
   }
 
-  return {
-    init,
-    navigate,
-    openSubject,
-    addGrade,
-    addHomework,
-    toggleHomework,
-    saveSchedule,
-    addScheduleException,
-    exportBackup,
-    importBackup,
-    renderAll,
-    getData: () => structuredClone(data)
-  };
-})();
+  function showRegistration() {
+    const registration = $('#registration-screen');
+    const app = $('#app');
 
-document.addEventListener('DOMContentLoaded', SchoolOS.init);
+    if (registration) registration.hidden = false;
+    if (app) app.hidden = true;
+
+    const loader = $('#loader');
+    if (loader) {
+      loader.classList.add('hidden');
+      setTimeout(() => loader.remove(), 500);
+    }
+  }
+
+  function bindEvents() {
+    $('#menu-button')?.addEventListener('click', openDrawer);
+    $('#drawer-close')?.addEventListener('click', closeDrawer);
+    $('#drawer-overlay')?.addEventListener('click', closeDrawer);
+
+    $$('[data-page]').forEach(button => {
+      button.addEventListener('click', () => {
+        setPage(button.dataset.page);
+      });
+    });
+
+    $('#registration-form')?.addEventListener('submit', completeRegistration);
+
+    $('#grade-form')?.addEventListener('submit', saveGrade);
+    $('#homework-form')?.addEventListener('submit', saveHomework);
+
+    $('#add-grade-button')?.addEventListener('click', () => openGradeModal());
+    $('#subject-add-grade')?.addEventListener('click', () => openGradeModal());
+
+    $('#add-homework-button')?.addEventListener('click', () => openHomeworkModal());
+    $('#homework-page-add')?.addEventListener('click', () => openHomeworkModal());
+
+    $('#back-to-grades')?.addEventListener('click', () => setPage('grades'));
+
+    $('#today-button')?.addEventListener('click', () => {
+      selectedDate = todayISO();
+      renderHome();
+    });
+
+    $('#date-selector')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-select-date]');
+      if (!button) return;
+
+      selectedDate = button.dataset.selectDate;
+      renderDateSelector();
+      renderSelectedDay();
+    });
+
+    $('#lesson-list')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-open-subject]');
+      if (button) openSubject(button.dataset.openSubject);
+    });
+
+    $('#grades-subject-list')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-open-subject]');
+      if (button) openSubject(button.dataset.openSubject);
+    });
+
+    $('#grade-history')?.addEventListener('click', event => {
+      const edit = event.target.closest('[data-edit-grade]');
+      const remove = event.target.closest('[data-delete-grade]');
+
+      if (edit) {
+        const grade = data.grades.find(item => item.id === edit.dataset.editGrade);
+        if (grade) openGradeModal(grade);
+      }
+
+      if (remove) deleteGrade(remove.dataset.deleteGrade);
+    });
+
+    document.addEventListener('click', event => {
+      const close = event.target.closest('[data-close-modal]');
+      if (close) closeModal(close.dataset.closeModal);
+
+      const editHomework = event.target.closest('[data-edit-homework]');
+      if (editHomework) {
+        const item = data.homework.find(entry =>
+          entry.id === editHomework.dataset.editHomework
+        );
+        if (item) openHomeworkModal(item);
+      }
+
+      const deleteHomeworkButton = event.target.closest('[data-delete-homework]');
+      if (deleteHomeworkButton) {
+        deleteHomework(deleteHomeworkButton.dataset.deleteHomework);
+      }
+
+      const openSubjectButton = event.target.closest('[data-open-subject]');
+      if (
+        openSubjectButton &&
+        !openSubjectButton.closest('#lesson-list') &&
+        !openSubjectButton.closest('#grades-subject-list')
+      ) {
+        openSubject(openSubjectButton.dataset.openSubject);
+      }
+    });
+
+    document.addEventListener('change', event => {
+      const checkbox = event.target.closest('[data-toggle-homework]');
+      if (checkbox) {
+        toggleHomework(checkbox.dataset.toggleHomework, checkbox.checked);
+      }
+
+      if (event.target.id === 'settings-animations') {
+        data.settings.animations = event.target.checked;
+        saveData();
+        document.documentElement.classList.toggle(
+          'reduce-animations',
+          !event.target.checked
+        );
+      }
+
+      if (event.target.id === 'import-backup') {
+        importBackup(event.target.files?.[0]);
+      }
+
+      const subjectInput = event.target.closest('[data-lesson-subject]');
+      const timeInput = event.target.closest('[data-lesson-time]');
+      const roomInput = event.target.closest('[data-lesson-room]');
+
+      if (subjectInput || timeInput || roomInput) {
+        const input = subjectInput || timeInput || roomInput;
+        const id = input.dataset.lessonSubject ||
+          input.dataset.lessonTime ||
+          input.dataset.lessonRoom;
+
+        const day = Number(input.closest('[data-schedule-day]')?.dataset.scheduleDay);
+        if (!day) return;
+
+        const field = subjectInput ? 'subject' : timeInput ? 'time' : 'room';
+        updateScheduleField(day, id, field, input.value);
+      }
+    });
+
+    $('#schedule-settings-content')?.addEventListener('click', event => {
+      const add = event.target.closest('[data-add-lesson]');
+      const remove = event.target.closest('[data-remove-lesson]');
+      const up = event.target.closest('[data-move-lesson-up]');
+      const down = event.target.closest('[data-move-lesson-down]');
+
+      if (add) addScheduleLesson(Number(add.dataset.addLesson));
+      if (remove) {
+        removeScheduleLesson(Number(remove.dataset.day), remove.dataset.removeLesson);
+      }
+      if (up) {
+        moveScheduleLesson(Number(up.dataset.day), up.dataset.moveLessonUp, -1);
+      }
+      if (down) {
+        moveScheduleLesson(Number(down.dataset.day), down.dataset.moveLessonDown, 1);
+      }
+
+      if (event.target.id === 'create-exception') {
+        const date = $('#exception-date')?.value;
+        if (date) openExceptionEditor(date);
+      }
+
+      if (event.target.id === 'exception-add') addExceptionLesson();
+      if (event.target.id === 'exception-save') saveExceptionEditor();
+      if (event.target.id === 'exception-reset') resetException();
+
+      const removeException = event.target.closest('[data-exception-remove]');
+      if (removeException) {
+        removeExceptionLesson(removeException.dataset.exceptionRemove);
+      }
+    });
+
+    $('#save-schedule-button')?.addEventListener('click', () => {
+      saveData();
+      renderHome();
+      showToast('Расписание сохранено');
+    });
+
+    $('#calendar-prev')?.addEventListener('click', () => {
+      calendarDate.setMonth(calendarDate.getMonth() - 1);
+      renderCalendar();
+    });
+
+    $('#calendar-next')?.addEventListener('click', () => {
+      calendarDate.setMonth(calendarDate.getMonth() + 1);
+      renderCalendar();
+    });
+
+    $('#calendar-grid')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-calendar-date]');
+      if (!button) return;
+
+      selectedDate = button.dataset.calendarDate;
+      renderCalendar();
+      renderCalendarDetails(selectedDate);
+    });
+
+    $$('[data-period]').forEach(button => {
+      button.addEventListener('click', () => {
+        statisticsPeriod = button.dataset.period;
+
+        $$('[data-period]').forEach(item => {
+          item.classList.toggle('active', item === button);
+        });
+
+        renderStatistics();
+      });
+    });
+
+    $('#backup-export-button')?.addEventListener('click', exportBackup);
+    $('#clear-data-button')?.addEventListener('click', clearAllData);
+
+    $('#avatar-button')?.addEventListener('click', () => setPage('profile'));
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeDrawer();
+        ['grade-modal', 'homework-modal'].forEach(closeModal);
+      }
+    });
+  }
+
+  function init() {
+    loadData();
+    bindEvents();
+
+    document.documentElement.classList.toggle(
+      'reduce-animations',
+      data.settings.animations === false
+    );
+
+    if (data.profile) {
+      showApp();
+    } else {
+      showRegistration();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
