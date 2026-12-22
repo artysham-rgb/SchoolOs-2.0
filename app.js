@@ -36,8 +36,10 @@
     physics: 'Физико-математический',
     humanities: 'Гуманитарный',
     natural: 'Естественно-научный',
+    science: 'Естественно-научный',
     it: 'IT / технический',
     social: 'Социально-экономический',
+    economics: 'Социально-экономический',
     universal: 'Универсальный'
   };
 
@@ -45,8 +47,10 @@
     physics: ['Алгебра', 'Геометрия', 'Физика', 'Информатика'],
     humanities: ['Русский язык', 'Литература', 'История', 'Английский язык'],
     natural: ['Биология', 'Химия', 'География', 'Физика'],
+    science: ['Биология', 'Химия', 'География', 'Физика'],
     it: ['Информатика', 'Алгебра', 'Геометрия', 'Физика'],
     social: ['Обществознание', 'История', 'География', 'Алгебра'],
+    economics: ['Обществознание', 'История', 'География', 'Алгебра'],
     universal: SUBJECTS
   };
 
@@ -123,6 +127,7 @@
 
   function normalizeSchedule(schedule) {
     const result = {};
+
     for (let day = 1; day <= 5; day++) {
       const lessons = Array.isArray(schedule?.[day])
         ? schedule[day]
@@ -130,6 +135,7 @@
 
       result[day] = lessons.map(normalizeLesson);
     }
+
     return result;
   }
 
@@ -208,6 +214,13 @@
   }
 
   function setPage(page) {
+    const target = $(`[data-page-section="${page}"]`);
+
+    if (!target) {
+      console.warn(`School OS: раздел "${page}" не найден.`);
+      return;
+    }
+
     currentPage = page;
 
     $$('[data-page-section]').forEach(section => {
@@ -239,12 +252,12 @@
 
   function openDrawer() {
     $('#drawer')?.classList.add('open');
-    $('#drawer-overlay')?.classList.add('visible');
+    $('#drawer-overlay')?.classList.add('open');
   }
 
   function closeDrawer() {
     $('#drawer')?.classList.remove('open');
-    $('#drawer-overlay')?.classList.remove('visible');
+    $('#drawer-overlay')?.classList.remove('open');
   }
 
   function getScheduleForDate(date) {
@@ -364,11 +377,17 @@
 
     if (!lessons.length) {
       list.innerHTML = '';
-      if (empty) empty.hidden = false;
+      if (empty) {
+        empty.hidden = false;
+        empty.classList.remove('hidden');
+      }
       return;
     }
 
-    if (empty) empty.hidden = true;
+    if (empty) {
+      empty.hidden = true;
+      empty.classList.add('hidden');
+    }
 
     list.innerHTML = lessons.map((raw, index) => {
       const item = normalizeLesson(raw);
@@ -397,6 +416,7 @@
 
     container.innerHTML = getAllSubjects().map(subject => {
       const grades = getGradesForSubject(subject);
+
       return `
         <button class="subject-row" type="button"
           data-open-subject="${escapeHTML(subject)}">
@@ -430,6 +450,7 @@
     currentSubject = subject;
 
     if ($('#subject-title')) $('#subject-title').textContent = subject;
+
     if ($('#subject-subtitle')) {
       $('#subject-subtitle').textContent = 'Статистика и история оценок';
     }
@@ -482,8 +503,8 @@
             </span>
             <span class="grade-comment">${escapeHTML(grade.comment || '')}</span>
             <span class="grade-actions">
-              <button type="button" data-edit-grade="${grade.id}" aria-label="Изменить">✎</button>
-              <button type="button" data-delete-grade="${grade.id}" aria-label="Удалить">×</button>
+              <button type="button" data-edit-grade="${escapeHTML(grade.id)}" aria-label="Изменить">✎</button>
+              <button type="button" data-delete-grade="${escapeHTML(grade.id)}" aria-label="Удалить">×</button>
             </span>
           </div>
         `).join('')
@@ -493,9 +514,19 @@
     renderSubjectHomework();
   }
 
+  function showModal(id) {
+    const modal = $(`#${id}`);
+    if (!modal) return;
+
+    modal.hidden = false;
+    modal.classList.remove('hidden');
+    modal.classList.add('open');
+  }
+
   function openGradeModal(grade = null) {
     const modal = $('#grade-modal');
     const form = $('#grade-form');
+
     if (!modal || !form) return;
 
     form.reset();
@@ -503,21 +534,38 @@
     $('#grade-id').value = grade?.id || '';
     $('#grade-subject').value = grade?.subject || currentSubject || '';
     $('#grade-value').value = grade?.value || '5';
-    $('#grade-type').value = grade?.type || 'Самостоятельная работа';
+
+    const typeSelect = $('#grade-type');
+    if (typeSelect) {
+      const preferred = grade?.type || 'Самостоятельная работа';
+      const exists = Array.from(typeSelect.options)
+        .some(option => option.value === preferred);
+
+      typeSelect.value = exists
+        ? preferred
+        : (typeSelect.options[0]?.value || '');
+    }
+
     $('#grade-date').value = grade?.date || todayISO();
     $('#grade-comment').value = grade?.comment || '';
 
-    modal.classList.add('open');
+    showModal('grade-modal');
   }
 
   function closeModal(id) {
-    $(`#${id}`)?.classList.remove('open');
+    const modal = $(`#${id}`);
+    if (!modal) return;
+
+    modal.classList.remove('open');
+    modal.classList.add('hidden');
+    modal.hidden = true;
   }
 
   function saveGrade(event) {
     event.preventDefault();
 
     const id = $('#grade-id').value;
+
     const grade = {
       id: id || uid(),
       subject: $('#grade-subject').value.trim(),
@@ -541,10 +589,13 @@
 
     saveData();
     closeModal('grade-modal');
+
     if (currentPage === 'subject') renderSubject();
+
     renderGrades();
     renderHome();
     renderStatistics();
+
     showToast(id ? 'Оценка обновлена' : 'Оценка добавлена');
   }
 
@@ -552,12 +603,13 @@
     if (!confirm('Удалить эту оценку?')) return;
 
     data.grades = data.grades.filter(grade => grade.id !== id);
-    saveData();
 
+    saveData();
     renderGrades();
     renderSubject();
     renderHome();
     renderStatistics();
+
     showToast('Оценка удалена');
   }
 
@@ -571,7 +623,7 @@
     return `
       <article class="homework-card ${item.completed ? 'completed' : ''}">
         <label class="homework-check">
-          <input type="checkbox" data-toggle-homework="${item.id}"
+          <input type="checkbox" data-toggle-homework="${escapeHTML(item.id)}"
             ${item.completed ? 'checked' : ''}>
           <span></span>
         </label>
@@ -582,8 +634,8 @@
           ${item.note ? `<div class="homework-note">${escapeHTML(item.note)}</div>` : ''}
         </div>
         <div class="homework-actions">
-          <button type="button" data-edit-homework="${item.id}" aria-label="Изменить">✎</button>
-          <button type="button" data-delete-homework="${item.id}" aria-label="Удалить">×</button>
+          <button type="button" data-edit-homework="${escapeHTML(item.id)}" aria-label="Изменить">✎</button>
+          <button type="button" data-delete-homework="${escapeHTML(item.id)}" aria-label="Удалить">×</button>
         </div>
       </article>
     `;
@@ -597,6 +649,7 @@
 
     if (active) {
       const items = getHomeworkForSubject(currentSubject, false);
+
       active.innerHTML = items.length
         ? items.map(homeworkCard).join('')
         : '<div class="empty-state">Нет активных заданий</div>';
@@ -604,6 +657,7 @@
 
     if (completed) {
       const items = getHomeworkForSubject(currentSubject, true);
+
       completed.innerHTML = items.length
         ? items.map(homeworkCard).join('')
         : '<div class="empty-state">История пока пуста</div>';
@@ -638,6 +692,7 @@
   function openHomeworkModal(item = null) {
     const modal = $('#homework-modal');
     const form = $('#homework-form');
+
     if (!modal || !form) return;
 
     form.reset();
@@ -648,13 +703,14 @@
     $('#homework-date').value = item?.date || selectedDate || todayISO();
     $('#homework-note').value = item?.note || '';
 
-    modal.classList.add('open');
+    showModal('homework-modal');
   }
 
   function saveHomework(event) {
     event.preventDefault();
 
     const id = $('#homework-id').value;
+
     const item = {
       id: id || uid(),
       subject: $('#homework-subject').value.trim(),
@@ -671,6 +727,7 @@
 
     if (id) {
       const index = data.homework.findIndex(entry => entry.id === id);
+
       if (index !== -1) {
         item.completed = data.homework[index].completed;
         item.completedAt = data.homework[index].completedAt;
@@ -682,10 +739,12 @@
 
     saveData();
     closeModal('homework-modal');
+
     renderHomework();
     renderSubjectHomework();
     renderHome();
     renderCalendar();
+
     showToast(id ? 'Задание обновлено' : 'Задание добавлено');
   }
 
@@ -697,6 +756,7 @@
     item.completedAt = completed ? new Date().toISOString() : null;
 
     saveData();
+
     renderHomework();
     renderSubjectHomework();
     renderHome();
@@ -707,12 +767,14 @@
     if (!confirm('Удалить задание?')) return;
 
     data.homework = data.homework.filter(item => item.id !== id);
+
     saveData();
 
     renderHomework();
     renderSubjectHomework();
     renderHome();
     renderCalendar();
+
     showToast('Задание удалено');
   }
 
@@ -739,27 +801,27 @@
               const lesson = normalizeLesson(raw);
 
               return `
-                <div class="schedule-lesson" data-lesson-id="${lesson.id}">
+                <div class="schedule-lesson" data-lesson-id="${escapeHTML(lesson.id)}">
                   <span class="schedule-lesson-number">${index + 1}</span>
                   <div class="schedule-lesson-fields">
                     <input class="schedule-subject-input"
-                      data-lesson-subject="${lesson.id}"
+                      data-lesson-subject="${escapeHTML(lesson.id)}"
                       value="${escapeHTML(lesson.subject)}"
                       placeholder="Название предмета">
                     <div class="schedule-extra-fields">
-                      <input type="time" data-lesson-time="${lesson.id}"
+                      <input type="time" data-lesson-time="${escapeHTML(lesson.id)}"
                         value="${escapeHTML(lesson.time)}" aria-label="Время">
-                      <input type="text" data-lesson-room="${lesson.id}"
+                      <input type="text" data-lesson-room="${escapeHTML(lesson.id)}"
                         value="${escapeHTML(lesson.room)}"
                         placeholder="Кабинет" aria-label="Кабинет">
                     </div>
                   </div>
                   <div class="schedule-lesson-actions">
-                    <button type="button" data-move-lesson-up="${lesson.id}"
+                    <button type="button" data-move-lesson-up="${escapeHTML(lesson.id)}"
                       data-day="${day}" ${index === 0 ? 'disabled' : ''}>↑</button>
-                    <button type="button" data-move-lesson-down="${lesson.id}"
+                    <button type="button" data-move-lesson-down="${escapeHTML(lesson.id)}"
                       data-day="${day}" ${index === lessons.length - 1 ? 'disabled' : ''}>↓</button>
-                    <button type="button" data-remove-lesson="${lesson.id}"
+                    <button type="button" data-remove-lesson="${escapeHTML(lesson.id)}"
                       data-day="${day}">×</button>
                   </div>
                 </div>
@@ -802,6 +864,7 @@
   function updateScheduleField(day, id, field, value) {
     const lessons = data.schedule[day] || [];
     const lesson = lessons.find(item => item.id === id);
+
     if (!lesson) return;
 
     lesson[field] = value;
@@ -817,6 +880,7 @@
     saveData();
     renderScheduleSettings();
     renderHome();
+
     showToast('Урок удалён');
   }
 
@@ -846,14 +910,14 @@
         ${lessons.map((lesson, index) => `
           <div class="schedule-lesson">
             <span class="schedule-lesson-number">${index + 1}</span>
-            <input data-exception-subject="${lesson.id}"
+            <input data-exception-subject="${escapeHTML(lesson.id)}"
               value="${escapeHTML(lesson.subject)}"
               placeholder="Название предмета">
-            <input type="time" data-exception-time="${lesson.id}"
+            <input type="time" data-exception-time="${escapeHTML(lesson.id)}"
               value="${escapeHTML(lesson.time)}">
-            <input data-exception-room="${lesson.id}"
+            <input data-exception-room="${escapeHTML(lesson.id)}"
               value="${escapeHTML(lesson.room)}" placeholder="Кабинет">
-            <button type="button" data-exception-remove="${lesson.id}">×</button>
+            <button type="button" data-exception-remove="${escapeHTML(lesson.id)}">×</button>
           </div>
         `).join('')}
         <div class="exception-actions">
@@ -900,10 +964,11 @@
     })).filter(item => item.subject);
 
     data.scheduleExceptions[editingScheduleDay] = updated;
-    saveData();
 
+    saveData();
     renderHome();
     renderCalendar();
+
     showToast('Расписание на дату сохранено');
   }
 
@@ -935,20 +1000,27 @@
 
   function resetException() {
     if (!editingScheduleDay) return;
+
     if (!confirm('Вернуть для этой даты обычное расписание?')) return;
 
     delete data.scheduleExceptions[editingScheduleDay];
     saveData();
 
-    $('#exception-editor').innerHTML = '';
+    const editor = $('#exception-editor');
+    if (editor) editor.innerHTML = '';
+
+    editingScheduleDay = null;
+
     renderHome();
     renderCalendar();
+
     showToast('Обычное расписание восстановлено');
   }
 
   function renderCalendar() {
     const grid = $('#calendar-grid');
     const title = $('#calendar-month-title');
+
     if (!grid) return;
 
     const year = calendarDate.getFullYear();
@@ -978,6 +1050,7 @@
     for (let day = 1; day <= daysInMonth; day++) {
       const date = dateISO(new Date(year, month, day));
       const lessons = getScheduleForDate(date);
+
       const homework = data.homework.filter(item =>
         item.date === date && !item.completed
       );
@@ -1002,6 +1075,7 @@
     if (!container) return;
 
     const lessons = getScheduleForDate(date);
+
     const homework = data.homework.filter(item =>
       item.date === date && !item.completed
     );
@@ -1013,6 +1087,7 @@
         ${lessons.length
           ? lessons.map((raw, index) => {
               const lesson = normalizeLesson(raw);
+
               return `<div class="calendar-detail-row">
                 <span>${index + 1}. ${escapeHTML(lesson.subject)}</span>
               </div>`;
@@ -1102,15 +1177,33 @@
   }
 
   function renderPerformanceChart(grades) {
-    const container = $('#performance-chart');
+    let container = $('#performance-chart');
     if (!container) return;
 
+    // Если в HTML стоит canvas, заменяем его на div.
+    // SVG нельзя корректно вставлять внутрь canvas через innerHTML.
+    if (container.tagName === 'CANVAS') {
+      const replacement = document.createElement('div');
+
+      replacement.id = 'performance-chart';
+      replacement.className = container.className;
+      replacement.style.width = '100%';
+      replacement.style.height = '190px';
+
+      container.replaceWith(replacement);
+      container = replacement;
+    }
+
     if (!grades.length) {
-      container.innerHTML = '<div class="empty-state">Пока недостаточно данных для графика</div>';
+      container.innerHTML =
+        '<div class="empty-state">Пока недостаточно данных для графика</div>';
       return;
     }
 
-    const sorted = [...grades].sort((a, b) => a.date.localeCompare(b.date));
+    const sorted = [...grades].sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
+
     const grouped = {};
 
     sorted.forEach(grade => {
@@ -1148,11 +1241,17 @@
     `).join('');
 
     container.innerHTML = `
-      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="График успеваемости">
+      <svg viewBox="0 0 ${width} ${height}"
+        role="img"
+        aria-label="График успеваемости"
+        style="display:block;width:100%;height:100%;overflow:visible">
         ${[2, 3, 4, 5].map(value => {
           const y = padding + ((5 - value) / 3) * chartHeight;
+
           return `
-            <line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" class="chart-grid-line"/>
+            <line x1="${padding}" y1="${y}"
+              x2="${width - padding}" y2="${y}"
+              class="chart-grid-line"/>
             <text x="5" y="${y + 4}" class="chart-label">${value}</text>
           `;
         }).join('')}
@@ -1174,7 +1273,10 @@
         PROFILE_NAMES[profileType] || PROFILE_NAMES.universal;
     }
 
-    const matching = averages.filter(item => relevant.includes(item.subject));
+    const matching = averages.filter(item =>
+      relevant.includes(item.subject)
+    );
+
     const match = averages.length
       ? Math.round((matching.length / averages.length) * 100)
       : 0;
@@ -1200,11 +1302,15 @@
     }
 
     if (data.homework.some(item => !item.completed)) {
-      recommendations.push('Проверь список домашних заданий и сроки выполнения.');
+      recommendations.push(
+        'Проверь список домашних заданий и сроки выполнения.'
+      );
     }
 
     if (!recommendations.length) {
-      recommendations.push('Добавляй оценки и домашние задания — здесь появится анализ успеваемости.');
+      recommendations.push(
+        'Добавляй оценки и домашние задания — здесь появится анализ успеваемости.'
+      );
     }
 
     container.innerHTML = recommendations.map(item =>
@@ -1219,10 +1325,21 @@
     const fullName = [profile.firstName, profile.lastName]
       .filter(Boolean).join(' ');
 
-    if ($('#profile-name')) $('#profile-name').textContent = fullName;
-    if ($('#profile-class')) $('#profile-class').textContent = profile.className || '—';
-    if ($('#profile-school')) $('#profile-school').textContent = profile.school || 'Не указана';
-    if ($('#profile-year')) $('#profile-year').textContent = profile.academicYear || '—';
+    if ($('#profile-name')) {
+      $('#profile-name').textContent = fullName;
+    }
+
+    if ($('#profile-class')) {
+      $('#profile-class').textContent = profile.className || '—';
+    }
+
+    if ($('#profile-school')) {
+      $('#profile-school').textContent = profile.school || 'Не указана';
+    }
+
+    if ($('#profile-year')) {
+      $('#profile-year').textContent = profile.academicYear || '—';
+    }
 
     if ($('#profile-type-display')) {
       $('#profile-type-display').textContent =
@@ -1231,8 +1348,21 @@
 
     const initial = (profile.firstName || 'У').charAt(0).toUpperCase();
 
-    if ($('#profile-avatar-large')) $('#profile-avatar-large').textContent = initial;
-    if ($('#profile-avatar')) $('#profile-avatar').textContent = initial;
+    if ($('#profile-avatar-large')) {
+      $('#profile-avatar-large').textContent = initial;
+    }
+
+    if ($('#profile-avatar')) {
+      $('#profile-avatar').textContent = initial;
+    }
+
+    if ($('#drawer-name')) {
+      $('#drawer-name').textContent = fullName || 'Ученик';
+    }
+
+    if ($('#drawer-class')) {
+      $('#drawer-class').textContent = profile.className || '';
+    }
   }
 
   function setupBackup() {
@@ -1256,9 +1386,12 @@
 
     link.href = url;
     link.download = `school-os-backup-${todayISO()}.json`;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
 
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
     showToast('Резервная копия создана');
   }
 
@@ -1284,6 +1417,7 @@
         data = {
           ...base,
           ...imported,
+          profile: imported.profile || null,
           grades: Array.isArray(imported.grades) ? imported.grades : [],
           homework: Array.isArray(imported.homework) ? imported.homework : [],
           schedule: normalizeSchedule(imported.schedule || base.schedule),
@@ -1293,6 +1427,13 @@
             ...(imported.settings || {})
           }
         };
+
+        Object.keys(data.scheduleExceptions).forEach(date => {
+          if (Array.isArray(data.scheduleExceptions[date])) {
+            data.scheduleExceptions[date] =
+              data.scheduleExceptions[date].map(normalizeLesson);
+          }
+        });
 
         saveData();
         location.reload();
@@ -1307,6 +1448,7 @@
 
   function renderSettings() {
     const checkbox = $('#settings-animations');
+
     if (checkbox) {
       checkbox.checked = data.settings.animations !== false;
     }
@@ -1373,8 +1515,10 @@
     setPage('home');
 
     const loader = $('#loader');
+
     if (loader) {
       loader.classList.add('hidden');
+      loader.hidden = true;
       setTimeout(() => loader.remove(), 500);
     }
   }
@@ -1394,10 +1538,84 @@
     }
 
     const loader = $('#loader');
+
     if (loader) {
       loader.classList.add('hidden');
+      loader.hidden = true;
       setTimeout(() => loader.remove(), 500);
     }
+  }
+
+  function showFatalError(error) {
+    console.error('School OS initialization error:', error);
+
+    $('#loader')?.remove();
+
+    const app = $('#app');
+    const registration = $('#registration-screen');
+
+    if (app) {
+      app.hidden = true;
+      app.classList.add('hidden');
+    }
+
+    if (registration) {
+      registration.hidden = true;
+      registration.classList.add('hidden');
+    }
+
+    let panel = $('#schoolos-error');
+
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'schoolos-error';
+
+      Object.assign(panel.style, {
+        position: 'fixed',
+        inset: '0',
+        zIndex: '99999',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        padding: '25px',
+        background: '#090a0f',
+        color: '#f3f3f8',
+        fontFamily: 'Arial, sans-serif',
+        overflowY: 'auto'
+      });
+
+      document.body.appendChild(panel);
+    }
+
+    panel.innerHTML = `
+      <h2 style="color:#ff727f">Ошибка запуска School OS</h2>
+      <p>Приложение не смогло запуститься. Текст ошибки:</p>
+      <pre style="
+        white-space:pre-wrap;
+        overflow-wrap:anywhere;
+        padding:15px;
+        border-radius:12px;
+        background:#171a24;
+        color:#ffb5bd;
+        font-size:12px;
+      "></pre>
+      <button id="schoolos-reload" style="
+        margin-top:15px;
+        padding:14px;
+        border:0;
+        border-radius:12px;
+        background:#a78bfa;
+        color:white;
+        font-weight:bold;
+      ">Перезагрузить</button>
+    `;
+
+    $('pre', panel).textContent =
+      `${error?.name || 'Error'}: ${error?.message || error}\n\n${error?.stack || ''}`;
+
+    $('#schoolos-reload', panel)?.addEventListener('click', () => {
+      location.reload();
+    });
   }
 
   function bindEvents() {
@@ -1406,7 +1624,9 @@
     $('#drawer-overlay')?.addEventListener('click', closeDrawer);
 
     $$('[data-page]').forEach(button => {
-      button.addEventListener('click', () => setPage(button.dataset.page));
+      button.addEventListener('click', () => {
+        setPage(button.dataset.page);
+      });
     });
 
     $('#registration-form')?.addEventListener('submit', completeRegistration);
@@ -1450,31 +1670,45 @@
       const remove = event.target.closest('[data-delete-grade]');
 
       if (edit) {
-        const grade = data.grades.find(item => item.id === edit.dataset.editGrade);
+        const grade = data.grades.find(item =>
+          item.id === edit.dataset.editGrade
+        );
+
         if (grade) openGradeModal(grade);
       }
 
-      if (remove) deleteGrade(remove.dataset.deleteGrade);
+      if (remove) {
+        deleteGrade(remove.dataset.deleteGrade);
+      }
     });
 
     document.addEventListener('click', event => {
       const close = event.target.closest('[data-close-modal]');
-      if (close) closeModal(close.dataset.closeModal);
+
+      if (close) {
+        closeModal(close.dataset.closeModal);
+      }
 
       const editHomework = event.target.closest('[data-edit-homework]');
+
       if (editHomework) {
         const item = data.homework.find(entry =>
           entry.id === editHomework.dataset.editHomework
         );
+
         if (item) openHomeworkModal(item);
       }
 
-      const deleteHomeworkButton = event.target.closest('[data-delete-homework]');
+      const deleteHomeworkButton =
+        event.target.closest('[data-delete-homework]');
+
       if (deleteHomeworkButton) {
         deleteHomework(deleteHomeworkButton.dataset.deleteHomework);
       }
 
-      const openSubjectButton = event.target.closest('[data-open-subject]');
+      const openSubjectButton =
+        event.target.closest('[data-open-subject]');
+
       if (
         openSubjectButton &&
         !openSubjectButton.closest('#lesson-list') &&
@@ -1486,13 +1720,18 @@
 
     document.addEventListener('change', event => {
       const checkbox = event.target.closest('[data-toggle-homework]');
+
       if (checkbox) {
-        toggleHomework(checkbox.dataset.toggleHomework, checkbox.checked);
+        toggleHomework(
+          checkbox.dataset.toggleHomework,
+          checkbox.checked
+        );
       }
 
       if (event.target.id === 'settings-animations') {
         data.settings.animations = event.target.checked;
         saveData();
+
         document.documentElement.classList.toggle(
           'reduce-animations',
           !event.target.checked
@@ -1509,14 +1748,23 @@
 
       if (subjectInput || timeInput || roomInput) {
         const input = subjectInput || timeInput || roomInput;
+
         const id = input.dataset.lessonSubject ||
           input.dataset.lessonTime ||
           input.dataset.lessonRoom;
 
-        const day = Number(input.closest('[data-schedule-day]')?.dataset.scheduleDay);
+        const day = Number(
+          input.closest('[data-schedule-day]')?.dataset.scheduleDay
+        );
+
         if (!day) return;
 
-        const field = subjectInput ? 'subject' : timeInput ? 'time' : 'room';
+        const field = subjectInput
+          ? 'subject'
+          : timeInput
+            ? 'time'
+            : 'room';
+
         updateScheduleField(day, id, field, input.value);
       }
     });
@@ -1527,18 +1775,31 @@
       const up = event.target.closest('[data-move-lesson-up]');
       const down = event.target.closest('[data-move-lesson-down]');
 
-      if (add) addScheduleLesson(Number(add.dataset.addLesson));
+      if (add) {
+        addScheduleLesson(Number(add.dataset.addLesson));
+      }
 
       if (remove) {
-        removeScheduleLesson(Number(remove.dataset.day), remove.dataset.removeLesson);
+        removeScheduleLesson(
+          Number(remove.dataset.day),
+          remove.dataset.removeLesson
+        );
       }
 
       if (up) {
-        moveScheduleLesson(Number(up.dataset.day), up.dataset.moveLessonUp, -1);
+        moveScheduleLesson(
+          Number(up.dataset.day),
+          up.dataset.moveLessonUp,
+          -1
+        );
       }
 
       if (down) {
-        moveScheduleLesson(Number(down.dataset.day), down.dataset.moveLessonDown, 1);
+        moveScheduleLesson(
+          Number(down.dataset.day),
+          down.dataset.moveLessonDown,
+          1
+        );
       }
 
       if (event.target.closest('#create-exception')) {
@@ -1546,11 +1807,21 @@
         if (date) openExceptionEditor(date);
       }
 
-      if (event.target.closest('#exception-add')) addExceptionLesson();
-      if (event.target.closest('#exception-save')) saveExceptionEditor();
-      if (event.target.closest('#exception-reset')) resetException();
+      if (event.target.closest('#exception-add')) {
+        addExceptionLesson();
+      }
 
-      const removeException = event.target.closest('[data-exception-remove]');
+      if (event.target.closest('#exception-save')) {
+        saveExceptionEditor();
+      }
+
+      if (event.target.closest('#exception-reset')) {
+        resetException();
+      }
+
+      const removeException =
+        event.target.closest('[data-exception-remove]');
+
       if (removeException) {
         removeExceptionLesson(removeException.dataset.exceptionRemove);
       }
@@ -1577,6 +1848,7 @@
       if (!button) return;
 
       selectedDate = button.dataset.calendarDate;
+
       renderCalendar();
       renderCalendarDetails(selectedDate);
     });
@@ -1622,10 +1894,7 @@
         showRegistration();
       }
     } catch (error) {
-      console.error('School OS initialization error:', error);
-      const loader = $('#loader');
-      if (loader) loader.remove();
-      showToast('Ошибка запуска. Проверь консоль браузера.');
+      showFatalError(error);
     }
   }
 
